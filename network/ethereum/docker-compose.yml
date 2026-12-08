@@ -1,0 +1,23 @@
+services:
+  geth:
+    image: ethereum/client-go:v1.16.9
+    container_name: geth-dev
+    command:
+      - --dev
+      - --dev.period=${DEV_PERIOD:-2}
+      - --dev.gaslimit=30000000
+      - --datadir=/data
+      - --http
+      - --http.addr=0.0.0.0
+      - --http.api=eth,net,web3,txpool,debug
+      - --http.vhosts=*
+      - --http.corsdomain=*
+      - --ws
+      - --ws.addr=0.0.0.0
+      - --ws.api=eth,net,web3
+      - --ws.origins=*
+    ports:
+      - "8545:8545"
+      - "8546:8546"
+    volumes:
+      - ./data:/data

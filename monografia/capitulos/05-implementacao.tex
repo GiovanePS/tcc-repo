@@ -1,0 +1,152 @@
+\chapter{Implementação}
+\label{cap:implementacao}
+
+Este capítulo descreve a implementação do protótipo de interoperabilidade entre Hyperledger Fabric e Ethereum proposto no \autoref{cap:proposta}. Apresentam-se o ambiente experimental, os contratos inteligentes de cada rede, o nó de integração construído sobre o Hyperledger Cacti e os mecanismos adotados para garantir a consistência do estado entre as duas redes mesmo diante de falhas. Todo o código-fonte, bem como os \textit{scripts} que reproduzem o ambiente e os experimentos, encontra-se no repositório que acompanha este trabalho (\autoref{ap:codigo}).
+
+\section{Visão Geral e Decisões de Projeto}
+\label{sec:decisoes}
+
+A implementação seguiu a arquitetura de três componentes da \autoref{sec:arquitetura}: uma rede permissionada de origem (Hyperledger Fabric), uma rede EVM de destino (Ethereum) e um nó de integração (Hyperledger Cacti). Antes da codificação, as decisões em aberto no \autoref{cap:proposta} foram consolidadas, conforme o \autoref{qua:decisoes}.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Decisões de implementação}
+  \label{qua:decisoes}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Aspecto} & \textbf{Decisão} & \textbf{Justificativa} \\ \hline
+    Integração & \textit{Business Logic Plugin} (BLP) próprio sobre os conectores oficiais do Cacti & Mantém a lógica de interoperabilidade explícita e auditável; o protocolo SATP é discutido como evolução \\ \hline
+    Padrão do \textit{token} & ERC-721 (um ativo do Fabric corresponde a um \cod{tokenId}) & A cunhagem de um \cod{tokenId} existente é recusada pelo próprio contrato, o que previne cunhagem dupla \\ \hline
+    \textit{Chaincode} & Go & Linguagem de referência do Hyperledger Fabric \\ \hline
+    Rede Fabric & \textit{test-network} do fabric-samples, versão 2.5 LTS, duas organizações, ordenação Raft e Fabric CA & Compatível com o SDK utilizado pelo conector Fabric do Cacti 2.0.0 \\ \hline
+    Rede Ethereum & Geth v1.16.9 em modo de desenvolvimento, com tempo de bloco configurável & Reprodutibilidade e ausência de custos; \textit{forks} equivalentes aos da rede principal (Prague e Osaka) \\ \hline
+    Modelo de confiança & Um único nó de integração (\textit{relay} confiável) & Escopo do protótipo; validadores múltiplos são tratados como trabalho futuro \\ \hline
+    Recuperação & Estado da ponte em SQLite, com \textit{checkpoint} por rede & Permite retomar travessias após falhas e registrar a duração de cada etapa \\ \hline
+  \end{tabularx}
+  \legend{Fonte: elaborado pelo autor (2026).}
+\end{quadro}
+
+Um aspecto merece destaque quanto à rede Ethereum. A versão mais recente do Geth disponível durante o desenvolvimento (v1.17.5) ativa, em modo de desenvolvimento, o \textit{hard fork} Bogotá, previsto para depois do Amsterdam e ainda não adotado na rede principal. Suas regras incluem a EIP-8037 e a EIP-8038, que reprecificam, respectivamente, a criação de novo estado e o acesso ao estado; com elas, o gás da cunhagem subiu de aproximadamente 148 mil para cerca de 700 mil unidades. Como o objetivo da avaliação de custo é refletir as regras vigentes na rede pública, fixou-se a versão v1.16.9, cujo modo de desenvolvimento ativa apenas os \textit{forks} Prague e Osaka, já em vigor na rede principal \cite{geth2026}.
+
+\section{Ambiente Experimental}
+
+O ambiente é inteiramente conteinerizado com Docker, conforme previsto na \autoref{sec:arquitetura}, e é recriado do zero por um único \textit{script} (\cod{scripts/reset-all.sh}), o que garante que cada série de experimentos parta do mesmo estado.
+
+\textbf{Rede Hyperledger Fabric.} Utilizou-se a \textit{test-network} oficial (Fabric 2.5.16 e Fabric CA 1.5.22), com duas organizações (Org1 e Org2), um nó de ordenação Raft e um \textit{peer} por organização \cite{fabric2026}. A Org1 representa a organização emissora dos ativos; a identidade da ponte é registrada na Fabric CA da Org2 como um cliente cujo certificado X.509 carrega o atributo \cod{tcc.role=bridge}, lido pelo \textit{chaincode} para autorizar o desbloqueio (\autoref{sec:fabric-fluxo}). A política de endosso do \textit{chaincode} é a padrão do canal, que exige a aprovação das duas organizações.
+
+\textbf{Rede Ethereum.} Um nó Geth em modo \cod{-{}-dev} simula a rede pública, com consenso PoS simulado e tempo de bloco configurável. Foram adotados dois valores: 2 segundos, para desenvolvimento, e 12 segundos, equivalente ao \textit{slot} da rede principal após o \textit{Merge}. Quatro contas de teste são financiadas na inicialização: administrador, ponte e dois usuários.
+
+\textbf{Nó de integração.} Processo Node.js que executa o servidor de API do Hyperledger Cacti (\cod{@hyperledger/cactus-cmd-api-server} 2.0.0), descrito na \autoref{sec:no-integracao}.
+
+\section{Chaincode no Hyperledger Fabric}
+
+O \textit{chaincode} \cod{asset}, escrito em Go com a biblioteca \cod{fabric-contract-api-go}, mantém o registro autoritativo dos ativos. Cada ativo possui identificador, descrição, dono (identidade X.509 de quem o criou), organização do dono, estado (\cod{ACTIVE} ou \cod{LOCKED}), endereço Ethereum de destino, o identificador da transação de bloqueio vigente (\cod{lockTxId}) e um \textit{hash} SHA-256 de seus campos imutáveis (\cod{dataHash}). As transações expostas são:
+
+\begin{itemize}
+  \item \cod{CreateAsset(id, descrição)}: registra o ativo tendo como dono a identidade que invoca a transação;
+  \item \cod{LockAsset(id, endereçoEthereum)}: somente o dono pode invocá-la; valida o formato do endereço, altera o estado para \cod{LOCKED}, registra o destinatário e o \cod{lockTxId}, e emite o evento \cod{AssetLocked};
+  \item \cod{UnlockAsset(id, lockRef)}: somente a identidade da ponte pode invocá-la, o que é verificado pelo atributo \cod{tcc.role=bridge} do certificado; exige que o ativo esteja \cod{LOCKED} e que \cod{lockRef} coincida com o bloqueio vigente; devolve o ativo ao estado \cod{ACTIVE}, sempre com o dono original, e emite o evento \cod{AssetUnlocked};
+  \item \cod{ReadAsset}, \cod{AssetExists} e \cod{GetAllAssets}: consultas.
+\end{itemize}
+
+O \cod{lockTxId} identifica de forma única cada travessia (\textit{lockRef}) e é propagado para o Ethereum. Sua função é impedir ataques de repetição (\textit{replay}): um pedido de devolução antigo, referente a uma travessia já encerrada, não consegue desbloquear uma travessia posterior do mesmo ativo, pois seu \cod{lockRef} não coincide com o bloqueio vigente. A regra de devolução ao dono original, por sua vez, elimina a possibilidade de desvio de destinatário na volta \cite{gomez2024}, ao custo de não permitir que um terceiro que adquira o \textit{token} no Ethereum resgate o ativo no Fabric; a \autoref{sec:discussao} exemplifica esse ataque e discute a limitação.
+
+\subsection{Eventos da ponte}
+\label{sec:bridge-event}
+
+Além de alterar o estado, as transações de bloqueio e desbloqueio publicam no livro-razão um registro explícito de cada etapa da travessia, por meio do mecanismo nativo de eventos de \textit{chaincode} do Fabric. Nesse mecanismo, oferecido pela própria plataforma, o \textit{chaincode} anexa à transação um evento composto de um nome e de um conteúdo arbitrário. O evento passa pelo mesmo fluxo da transação: é incluído na resposta assinada pelos endossantes, segue para a ordenação e é gravado no bloco. Ele não altera o estado do livro-razão e só é entregue aos clientes inscritos depois que a transação é validada e confirmada no bloco. Se a transação for invalidada, por exemplo por conflito de versões na validação, o evento é descartado junto com ela. Cada transação carrega no máximo um evento, e os clientes os recebem na ordem dos blocos. Para a ponte, isso garante que nenhuma ação no Ethereum seja disparada por uma transação que não foi efetivada no Fabric. Ao final do \cod{LockAsset}, o \textit{chaincode} emite o evento \cod{AssetLocked}; ao final do \cod{UnlockAsset}, o evento \cod{AssetUnlocked}. Os dois carregam a mesma estrutura, \cod{BridgeEvent}, serializada em JSON e registrada com a função \cod{SetEvent} da API do \textit{chaincode}. Seus campos estão descritos no \autoref{qua:bridge-event}.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Campos da estrutura \cod{BridgeEvent}}
+  \label{qua:bridge-event}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Campo} & \textbf{Conteúdo} & \textbf{Papel na travessia} \\ \hline
+    \cod{assetId} & Identificador do ativo no Fabric & Origem do \cod{tokenId} no Ethereum (\cod{keccak256(assetId)}) \\ \hline
+    \cod{owner} & Identidade X.509 do dono (\textit{subject} e emissor do certificado) & Dono a quem o ativo é sempre devolvido \\ \hline
+    \cod{ownerMSP} & Organização (MSP) do dono & Permite atribuir a travessia a uma organização do consórcio \\ \hline
+    \cod{ethRecipient} & Endereço Ethereum informado pelo dono no bloqueio & Destinatário do \textit{token} cunhado \\ \hline
+    \cod{dataHash} & SHA-256 dos campos imutáveis do ativo & Gravado no \textit{token}; permite a um auditor conferir que o \textit{token} representa aquele ativo \\ \hline
+    \cod{lockRef} & Identificador da transação de bloqueio a que o evento se refere & Identificador da travessia: propagado ao Ethereum, impede cunhagem duplicada e \textit{replay} \\ \hline
+    \cod{txId} & Identificador da transação que emitiu o evento & No \cod{AssetLocked}, coincide com o \cod{lockRef}; no \cod{AssetUnlocked}, identifica o desbloqueio e o liga ao bloqueio de origem \\ \hline
+  \end{tabularx}
+  \legend{Fonte: elaborado pelo autor (2026).}
+\end{quadro}
+
+O evento \cod{AssetUnlocked} merece destaque. Ao desbloquear o ativo, o \textit{chaincode} apaga do estado o endereço de destino e o \cod{lockTxId}, que deixam de fazer sentido com o ativo novamente \cod{ACTIVE}; o evento, porém, é emitido com os valores do bloqueio encerrado. Assim, os pares de eventos \cod{AssetLocked} e \cod{AssetUnlocked} com o mesmo \cod{lockRef} delimitam cada travessia no histórico do Fabric, incluindo para qual endereço Ethereum o ativo foi espelhado, informação que não permanece no estado corrente.
+
+Duas propriedades do mecanismo de eventos do Fabric tornam esse registro confiável. Primeiro, cada transação registra no máximo um evento de \textit{chaincode}, de modo que existe exatamente um evento por bloqueio ou desbloqueio. Segundo, o evento faz parte da transação gravada no bloco e só é entregue aos ouvintes depois que o bloco é confirmado pelos \textit{peers}, e as APIs de eventos de \textit{chaincode}, como a do Fabric Gateway, entregam apenas os eventos de transações validadas: um bloqueio rejeitado por conflito de versão, por exemplo, não gera notificação \cite{fabric2026}. Com isso, qualquer aplicação ou auditor autorizado no canal pode acompanhar as travessias apenas subscrevendo aos eventos do \textit{chaincode}, sem consultar o estado dos ativos nem depender da ponte.
+
+O BLP utiliza a mesma informação por outro caminho. Ele recebe do conector Fabric os blocos completos do canal, pois precisa deles para manter o \textit{checkpoint} descrito na \autoref{sec:no-integracao}, e identifica nesses blocos as transações de \cod{LockAsset}, das quais extrai o ativo, o destinatário e o \cod{lockRef}, os mesmos dados do \cod{AssetLocked}. Como o bloco não informa se a transação foi validada, o BLP em seguida confirma o estado do ativo antes de agir (\autoref{sec:no-integracao}), de modo que um bloqueio inválido nunca resulta em cunhagem.
+
+\section{Contrato Inteligente no Ethereum}
+
+O contrato \cod{BridgedAsset}, escrito em Solidity 0.8.28 sobre as implementações ERC-721 \cite{entriken2018} e \cod{AccessControl} da biblioteca OpenZeppelin 5 \cite{openzeppelin2026}, representa no Ethereum os ativos bloqueados no Fabric. O \cod{tokenId} é derivado deterministicamente do identificador do ativo (\cod{keccak256(assetId)}), e cada \textit{token} guarda sua origem: identificador, \cod{dataHash} e \cod{lockRef}. O \cod{tokenURI} aponta para o registro no Fabric acompanhado do \textit{hash}, o que permite a qualquer auditor verificar a correspondência. As funções expostas são:
+
+\begin{itemize}
+  \item \cod{mint(destinatário, assetId, dataHash, lockRef)}: restrita ao papel \cod{BRIDGE\_ROLE}; recusa um \cod{lockRef} já processado (mapeamento \cod{processedLocks}) e, pela semântica do ERC-721, um \cod{tokenId} já existente;
+  \item \cod{requestReturn(tokenId)}: invocada pelo dono do \textit{token}, transfere-o para a custódia (\textit{escrow}) do próprio contrato e emite \cod{ReturnRequested};
+  \item \cod{burn(tokenId)}: restrita a \cod{BRIDGE\_ROLE} e apenas para \textit{tokens} em custódia.
+\end{itemize}
+
+Os papéis de administrador (\cod{DEFAULT\_ADMIN\_ROLE}) e de ponte (\cod{BRIDGE\_ROLE}) são atribuídos a contas distintas, de modo que a chave da ponte possa ser revogada pelo administrador caso seja comprometida, atendendo ao requisito da \autoref{sec:contratos} de que somente a identidade do Cacti altere o fornecimento de \textit{tokens}.
+
+\section{Nó de Integração com o Hyperledger Cacti}
+\label{sec:no-integracao}
+
+O nó de integração é um único processo que hospeda, no servidor de API do Cacti \cite{cacti2023}, quatro \textit{plugins} registrados no \cod{PluginRegistry}:
+
+\begin{enumerate}
+  \item \textbf{Keychain} (\cod{cactus-plugin-keychain-memory}): armazena a identidade X.509 da ponte no Fabric e a chave privada da conta da ponte no Ethereum. Os conectores referenciam as credenciais pelo identificador do \textit{keychain}, sem manipular as chaves diretamente;
+  \item \textbf{Conector Fabric} (\cod{cactus-plugin-ledger-connector-fabric}): executa consultas e transações (\cod{transact}) e fornece a observação de blocos do canal (\cod{WatchBlocksV1});
+  \item \textbf{Conector Ethereum} (\cod{cactus-plugin-ledger-connector-ethereum}): envia transações assinadas com a chave do \textit{keychain}, executa chamadas de leitura e consulta \textit{logs} de eventos;
+  \item \textbf{BLP da ponte} (\cod{PluginTccBridgeBlp}): implementa a lógica de negócio da interoperabilidade e expõe uma API REST somente leitura para acompanhamento das travessias.
+\end{enumerate}
+
+Toda interação do BLP com as redes ocorre por meio dos conectores do Cacti. A observação de blocos, em particular, segue o caminho oficial: o BLP subscreve ao fluxo \cod{WatchBlocksV1} de cada conector por meio de seus clientes de API (socket.io), exatamente como faria uma aplicação externa. O conector Ethereum é configurado apenas com o endereço \textit{websocket} do nó: quando recebe também a URL HTTP, seu \cod{WatchBlocksV1} passa a consultar o nó a cada 5 segundos (\textit{polling}), em vez de subscrever a eventos de novos blocos, o que atrasava a detecção dos pedidos de devolução. O efeito das duas configurações é quantificado na \autoref{sec:limitacoes-cacti}.
+
+\subsection{Fluxo de ida (Fabric \texorpdfstring{$\rightarrow$}{->} Ethereum)}
+
+\begin{enumerate}
+  \item O dono invoca \cod{LockAsset} no Fabric.
+  \item O conector Fabric entrega ao BLP o bloco que contém a transação, e o BLP identifica nele a invocação de \cod{LockAsset} do \textit{chaincode} \cod{asset}. O BLP registra a travessia com estado \cod{DETECTED} e avança o \textit{checkpoint} do Fabric numa mesma transação do SQLite.
+  \item O BLP verifica se o \cod{lockRef} já foi processado no Ethereum; em caso afirmativo, a travessia é concluída sem nova ação.
+  \item O BLP lê o ativo no Fabric e confirma que ele está \cod{LOCKED}, com o mesmo \cod{lockTxId} e o mesmo destinatário. Essa verificação é necessária porque o bloco entregue pelo conector não informa se a transação foi validada pelos \textit{peers} (\autoref{sec:fabric-fluxo}): uma transação inválida, por conflito de versão, por exemplo, não alterou o estado e é descartada (\cod{SKIPPED}).
+  \item O BLP envia \cod{mint} pelo conector Ethereum e registra a travessia como concluída (\cod{DONE}), com o \textit{hash} da transação e o gás consumido.
+\end{enumerate}
+
+\subsection{Fluxo de volta (Ethereum \texorpdfstring{$\rightarrow$}{->} Fabric)}
+
+\begin{enumerate}
+  \item O dono do \textit{token} invoca \cod{requestReturn} no Ethereum.
+  \item A cada bloco novo notificado pelo conector Ethereum, o BLP consulta os \textit{logs} \cod{ReturnRequested} desde o último \textit{checkpoint} e registra as travessias encontradas.
+  \item Se o \textit{token} está em custódia, o BLP o queima (\cod{burn}). Se ele não existe mais, a queima já ocorreu. Se ele pertence a outra conta, o pedido é obsoleto e é descartado.
+  \item O BLP confirma no Fabric que o ativo continua \cod{LOCKED} com o mesmo \cod{lockRef} e invoca \cod{UnlockAsset}, o que devolve o ativo ao dono original.
+\end{enumerate}
+
+\subsection{Consistência e recuperação de falhas}
+
+O projeto do BLP parte do princípio de que as redes são a fonte da verdade e o banco de dados da ponte apenas registra o progresso. Três mecanismos decorrem desse princípio:
+
+\begin{itemize}
+  \item \textbf{Idempotência por verificação \textit{on-chain}.} Antes de cada ação, o BLP consulta o estado nas duas redes, de modo que reprocessar um evento nunca produz efeitos duplicados. Essa garantia é reforçada pelos contratos: o Ethereum recusa \cod{lockRef} e \cod{tokenId} repetidos, e o Fabric recusa um \cod{lockRef} que não corresponda ao bloqueio vigente;
+  \item \textbf{\textit{Checkpoint} atômico.} Os eventos de um bloco e o novo \textit{checkpoint} são gravados numa única transação do SQLite. Ao reiniciar, a ponte retoma a observação a partir do bloco seguinte ao \textit{checkpoint} e reenfileira as travessias não concluídas;
+  \item \textbf{Retentativas com recuo exponencial.} Falhas transitórias, como indisponibilidade de uma rede, levam a novas tentativas espaçadas até 30 segundos, com limite de dez tentativas.
+\end{itemize}
+
+As travessias de um mesmo ativo são processadas em ordem, por meio de uma fila por ativo, enquanto ativos distintos são processados em paralelo. No Ethereum, o paralelismo exigiu gerenciar os \textit{nonces} da conta da ponte (\autoref{sec:ethereum}): o BLP atribui um \textit{nonce} explícito a cada transação, com alocação serializada, e usa um limite de gás fixo, pois a estimativa de gás executada antes do envio poderia falhar e deixar lacunas na sequência de \textit{nonces}. Durante os testes, a ausência dessa serialização levou transações simultâneas a receberem o mesmo \textit{nonce}, o que foi corrigido.
+
+\section{Validação Funcional}
+
+A validação funcional compreendeu três níveis:
+
+\begin{enumerate}
+  \item \textbf{Testes unitários.} Cinco testes do \textit{chaincode} (Go), que cobrem criação, bloqueio, controle de acesso, desbloqueio e rejeição de \textit{replay}, e cinco testes do contrato (Hardhat), que cobrem cunhagem, controle de papéis, cunhagem dupla, custódia e queima, e novas travessias do mesmo ativo;
+  \item \textbf{Teste ponta a ponta} (\cod{bench/src/e2e.ts}): uma travessia completa de ida e volta, ao fim da qual o ativo retorna ao estado \cod{ACTIVE} com o dono original e o \textit{token} deixa de existir;
+  \item \textbf{Teste de falha} (\cod{bench/src/failure.ts}), com dois cenários: (A) a ponte permanece parada enquanto ocorrem bloqueios e pedidos de devolução; (B) o processo da ponte é encerrado abruptamente (\cod{SIGKILL}) com um lote de travessias em andamento. Em ambos os cenários, após o reinício, todas as travessias foram concluídas, sem cunhagem duplicada e sem ativos presos.
+\end{enumerate}
+
+Como caso adicional, ao reiniciar a ponte com o banco de dados apagado, ela reconstruiu o estado somente a partir das redes: concluiu travessias pendentes e ignorou corretamente um bloqueio antigo já encerrado.

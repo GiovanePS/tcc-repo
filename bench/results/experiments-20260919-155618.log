@@ -1,0 +1,247 @@
+################ período de bloco Ethereum = 2s ################
+ponte parada (TERM)
+estado da ponte apagado
+==> Fabric
+==> Geth --dev (bloco a cada 2s)
+ Network ethereum_default Creating 
+ Network ethereum_default Creating 
+ Network ethereum_default Created 
+ Network ethereum_default Created 
+ Container geth-dev Creating 
+ Container geth-dev Created 
+ Container geth-dev Starting 
+ Container geth-dev Started 
+["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 1000", "0x70997970C51812dc3A010C7d01b50e0d17dc79C8 1000", "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 1000", "0x90F79bf6EB2c4f870365E785982E1f101E93b906 1000"]
+==> Contrato
+BridgedAsset implantado em 0x5FbDB2315678afecb367f032d93F642f64180aa3 (bloco 4, rede gethdev)
+==> Ponte
+ponte iniciada (pid 625131)
+ponte parada (TERM)
+==> Caliper Fabric (independe do período do Ethereum)
+(node:625245) TimeoutNegativeWarning: -1 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:625244) TimeoutNegativeWarning: -1 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+| Name              | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-1tps | 200  | 0    | 1.0             | 2.13            | 0.04            | 1.34            | 1.0              |
+| Name            | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| lock-asset-1tps | 200  | 0    | 1.0             | 2.05            | 0.03            | 1.23            | 1.0              |
+| Name              | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-5tps | 200  | 0    | 5.1             | 1.71            | 0.03            | 0.84            | 5.0              |
+| Name            | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| lock-asset-5tps | 200  | 0    | 5.1             | 1.65            | 0.03            | 0.84            | 5.0              |
+| Name               | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-10tps | 200  | 0    | 10.1            | 0.85            | 0.03            | 0.44            | 10.1             |
+| Name             | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| lock-asset-10tps | 200  | 0    | 10.1            | 0.84            | 0.03            | 0.43            | 10.1             |
+| Name               | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-20tps | 200  | 0    | 20.2            | 0.58            | 0.03            | 0.26            | 20.1             |
+| Name             | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| lock-asset-20tps | 200  | 0    | 20.2            | 0.45            | 0.03            | 0.24            | 20.1             |
+| Name               | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-50tps | 200  | 0    | 50.5            | 0.21            | 0.02            | 0.12            | 50.0             |
+| Name             | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| lock-asset-50tps | 200  | 0    | 50.5            | 0.21            | 0.03            | 0.12            | 50.0             |
+| Name                | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-100tps | 200  | 0    | 101.0           | 0.13            | 0.02            | 0.06            | 99.8             |
+| Name              | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| lock-asset-100tps | 200  | 0    | 101.0           | 0.12            | 0.02            | 0.07            | 99.6             |
+| Name                | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| create-asset-1tps   | 200  | 0    | 1.0             | 2.13            | 0.04            | 1.34            | 1.0              |
+| lock-asset-1tps     | 200  | 0    | 1.0             | 2.05            | 0.03            | 1.23            | 1.0              |
+| create-asset-5tps   | 200  | 0    | 5.1             | 1.71            | 0.03            | 0.84            | 5.0              |
+| lock-asset-5tps     | 200  | 0    | 5.1             | 1.65            | 0.03            | 0.84            | 5.0              |
+| create-asset-10tps  | 200  | 0    | 10.1            | 0.85            | 0.03            | 0.44            | 10.1             |
+| lock-asset-10tps    | 200  | 0    | 10.1            | 0.84            | 0.03            | 0.43            | 10.1             |
+| create-asset-20tps  | 200  | 0    | 20.2            | 0.58            | 0.03            | 0.26            | 20.1             |
+| lock-asset-20tps    | 200  | 0    | 20.2            | 0.45            | 0.03            | 0.24            | 20.1             |
+| create-asset-50tps  | 200  | 0    | 50.5            | 0.21            | 0.02            | 0.12            | 50.0             |
+| lock-asset-50tps    | 200  | 0    | 50.5            | 0.21            | 0.03            | 0.12            | 50.0             |
+| create-asset-100tps | 200  | 0    | 101.0           | 0.13            | 0.02            | 0.06            | 99.8             |
+| lock-asset-100tps   | 200  | 0    | 101.0           | 0.12            | 0.02            | 0.07            | 99.6             |
+==> Caliper Ethereum (2s)
+| Name      | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-1tps | 200  | 0    | 1.0             | 2.02            | 0.02            | 1.03            | 1.0              |
+| Name      | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-5tps | 200  | 0    | 5.0             | 2.03            | 0.03            | 1.02            | 4.9              |
+| Name       | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-10tps | 200  | 0    | 10.1            | 2.04            | 0.03            | 1.03            | 9.5              |
+| Name       | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-20tps | 200  | 0    | 20.1            | 2.04            | 0.03            | 1.04            | 18.0             |
+| Name       | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-1tps  | 200  | 0    | 1.0             | 2.02            | 0.02            | 1.03            | 1.0              |
+| mint-5tps  | 200  | 0    | 5.0             | 2.03            | 0.03            | 1.02            | 4.9              |
+| mint-10tps | 200  | 0    | 10.1            | 2.04            | 0.03            | 1.03            | 9.5              |
+| mint-20tps | 200  | 0    | 20.1            | 2.04            | 0.03            | 1.04            | 18.0             |
+ponte parada (TERM)
+estado da ponte apagado
+==> Fabric
+==> Geth --dev (bloco a cada 2s)
+ Network ethereum_default Creating 
+ Network ethereum_default Creating 
+ Network ethereum_default Created 
+ Network ethereum_default Created 
+ Container geth-dev Creating 
+ Container geth-dev Created 
+ Container geth-dev Starting 
+ Container geth-dev Started 
+["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 1000", "0x70997970C51812dc3A010C7d01b50e0d17dc79C8 1000", "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 1000", "0x90F79bf6EB2c4f870365E785982E1f101E93b906 1000"]
+==> Contrato
+BridgedAsset implantado em 0x5FbDB2315678afecb367f032d93F642f64180aa3 (bloco 4, rede gethdev)
+==> Ponte
+ponte iniciada (pid 648541)
+==> Ponte ponta-a-ponta (2s)
+
+== 1 TPS, 100 travessias (period2s-1tps-1789845371459)
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'ida'   │ 1          │ 100      │ 100        │ 0.98        │ 2.68           │ 2.91    │ 4.05    │ 4.13    │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'volta' │ 1          │ 100      │ 100        │ 0.94        │ 7.72           │ 7.82    │ 11.15   │ 11.27   │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+== 5 TPS, 100 travessias (period2s-5tps-1789845588958)
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'ida'   │ 5          │ 100      │ 100        │ 4.7         │ 2.31           │ 2.36    │ 3.21    │ 3.25    │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'volta' │ 5          │ 100      │ 100        │ 3.58        │ 8.98           │ 8.76    │ 12.51   │ 13.12   │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+== 10 TPS, 100 travessias (period2s-10tps-1789845646911)
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'ida'   │ 10         │ 100      │ 100        │ 8.68        │ 2.55           │ 2.58    │ 3.48    │ 3.52    │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'volta' │ 10         │ 100      │ 100        │ 4.28        │ 13.86          │ 14.27   │ 18.73   │ 19.1    │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+== 20 TPS, 100 travessias (period2s-20tps-1789845690374)
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'ida'   │ 20         │ 100      │ 100        │ 12.11       │ 5.43           │ 5.55    │ 7.19    │ 7.74    │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo     │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period2s' │ 'volta' │ 20         │ 100      │ 100        │ 4.14        │ 15.9           │ 15.73   │ 18.25   │ 19.51   │
+└─────────┴────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+Amostras em /home/gio/tcc/bench/results/raw/load-period2s-1789845731498.csv
+################ período de bloco Ethereum = 12s ################
+ponte parada (TERM)
+estado da ponte apagado
+==> Fabric
+==> Geth --dev (bloco a cada 12s)
+ Network ethereum_default Creating 
+ Network ethereum_default Creating 
+ Network ethereum_default Created 
+ Network ethereum_default Created 
+ Container geth-dev Creating 
+ Container geth-dev Created 
+ Container geth-dev Starting 
+ Container geth-dev Started 
+["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 1000", "0x70997970C51812dc3A010C7d01b50e0d17dc79C8 1000", "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 1000", "0x90F79bf6EB2c4f870365E785982E1f101E93b906 1000"]
+==> Contrato
+BridgedAsset implantado em 0x5FbDB2315678afecb367f032d93F642f64180aa3 (bloco 3, rede gethdev)
+==> Ponte
+ponte iniciada (pid 666460)
+ponte parada (TERM)
+==> Caliper Ethereum (12s)
+| Name      | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-1tps | 200  | 0    | 1.0             | 11.79           | 0.63            | 6.28            | 1.0              |
+| Name      | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-5tps | 200  | 0    | 5.0             | 12.04           | 0.12            | 6.30            | 4.1              |
+| Name       | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-10tps | 200  | 0    | 10.1            | 12.02           | 0.04            | 6.65            | 8.0              |
+| Name       | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-20tps | 200  | 0    | 20.1            | 12.06           | 0.04            | 6.94            | 15.4             |
+| Name       | Succ | Fail | Send Rate (TPS) | Max Latency (s) | Min Latency (s) | Avg Latency (s) | Throughput (TPS) |
+| mint-1tps  | 200  | 0    | 1.0             | 11.79           | 0.63            | 6.28            | 1.0              |
+| mint-5tps  | 200  | 0    | 5.0             | 12.04           | 0.12            | 6.30            | 4.1              |
+| mint-10tps | 200  | 0    | 10.1            | 12.02           | 0.04            | 6.65            | 8.0              |
+| mint-20tps | 200  | 0    | 20.1            | 12.06           | 0.04            | 6.94            | 15.4             |
+ponte parada (TERM)
+estado da ponte apagado
+==> Fabric
+==> Geth --dev (bloco a cada 12s)
+ Network ethereum_default Creating 
+ Network ethereum_default Creating 
+ Network ethereum_default Created 
+ Network ethereum_default Created 
+ Container geth-dev Creating 
+ Container geth-dev Created 
+ Container geth-dev Starting 
+ Container geth-dev Started 
+["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 1000", "0x70997970C51812dc3A010C7d01b50e0d17dc79C8 1000", "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 1000", "0x90F79bf6EB2c4f870365E785982E1f101E93b906 1000"]
+==> Contrato
+BridgedAsset implantado em 0x5FbDB2315678afecb367f032d93F642f64180aa3 (bloco 3, rede gethdev)
+==> Ponte
+ponte iniciada (pid 684320)
+==> Ponte ponta-a-ponta (12s)
+
+== 1 TPS, 100 travessias (period12s-1tps-1789846306571)
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'ida'   │ 1          │ 100      │ 100        │ 0.93        │ 7.56           │ 7.82    │ 12.85   │ 13.86   │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'volta' │ 1          │ 100      │ 100        │ 0.81        │ 21.37          │ 21.44   │ 26.71   │ 28.55   │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+== 5 TPS, 100 travessias (period12s-5tps-1789846546407)
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'ida'   │ 5          │ 100      │ 100        │ 4.12        │ 8.35           │ 8.44    │ 13.45   │ 14.25   │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'volta' │ 5          │ 100      │ 100        │ 2.29        │ 26.62          │ 26.57   │ 31.7    │ 32.5    │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+== 10 TPS, 100 travessias (period12s-10tps-1789846622933)
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'ida'   │ 10         │ 100      │ 100        │ 5.02        │ 6.55           │ 5.99    │ 12.51   │ 12.9    │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'volta' │ 10         │ 100      │ 100        │ 2.57        │ 33.72          │ 33.83   │ 38.06   │ 38.26   │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+== 20 TPS, 100 travessias (period12s-20tps-1789846690297)
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'ida'   │ 20         │ 100      │ 100        │ 7.92        │ 10.13          │ 10.16   │ 12.4    │ 12.6    │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+┌─────────┬─────────────┬─────────┬────────────┬──────────┬────────────┬─────────────┬────────────────┬─────────┬─────────┬─────────┐
+│ (index) │ rótulo      │ direção │ taxa (TPS) │ enviadas │ concluídas │ vazão (TPS) │ lat. média (s) │ p50 (s) │ p95 (s) │ máx (s) │
+├─────────┼─────────────┼─────────┼────────────┼──────────┼────────────┼─────────────┼────────────────┼─────────┼─────────┼─────────┤
+│ 0       │ 'period12s' │ 'volta' │ 20         │ 100      │ 100        │ 2.54        │ 36.63          │ 36.52   │ 38.76   │ 39.06   │
+└─────────┴─────────────┴─────────┴────────────┴──────────┴────────────┴─────────────┴────────────────┴─────────┴─────────┴─────────┘
+
+Amostras em /home/gio/tcc/bench/results/raw/load-period12s-1789846751016.csv
+Log completo em /home/gio/tcc/bench/results/experiments-20260919-155618.log

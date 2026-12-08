@@ -1,0 +1,57 @@
+\chapter{Introdução}
+
+\section{Contextualização e Motivação}
+
+O ecossistema de blockchain evoluiu de forma acelerada nos últimos anos, impulsionado pela consolidação de redes públicas como Ethereum, Bitcoin e Solana, que viabilizaram aplicações abertas e descentralizadas, incluindo finanças descentralizadas (DeFi), tokens não-fungíveis (NFTs) e protocolos de identidade digital \cite{narayanan2016,wood2014}. Paralelamente, organizações privadas e governamentais passaram a adotar blockchains permissionadas, como Hyperledger Fabric, Quorum e Corda, devido a diversos motivos, como a necessidade de controle de acesso, confidencialidade e cumprimento de requisitos regulatórios \cite{androulaki2018,ma2019}. Embora esses dois ambientes tenham avançado de maneira significativa, eles ainda operam majoritariamente de forma isolada, criando ecossistemas fragmentados e limitando o potencial de aplicações verdadeiramente integradas \cite{belchior2021,han2023}.
+
+Nesse contexto, a interoperabilidade se apresenta como um dos principais desafios e, ao mesmo tempo, uma das maiores oportunidades para a próxima geração de aplicações distribuídas \cite{belchior2021,khan2021}. Modelos interoperáveis permitem a troca auditável de dados, a verificação cruzada de ativos, a automatização de fluxos distribuídos e a integração entre sistemas organizacionais e aplicações Web3 \cite{li2025}. Esse potencial se estende a setores como cadeia de suprimentos, finanças, identidade digital e certificação \cite{belchior2021}.
+
+Diante desse cenário, a escolha do Hyperledger Fabric e do Ethereum como redes de referência para este estudo não é arbitrária: o Fabric consolidou-se como a plataforma permissionada mais adotada em contextos corporativos e institucionais, enquanto o Ethereum, por meio de sua \textit{Ethereum Virtual Machine} (EVM), tornou-se o padrão de fato para o desenvolvimento de contratos inteligentes e aplicações descentralizadas em redes públicas \cite{androulaki2018,wood2014}. Essa combinação representa, portanto, o par mais representativo e recorrente na literatura de interoperabilidade híbrida, tornando os resultados obtidos mais generalizáveis para cenários corporativos reais. Para ilustrar essa integração na prática, este trabalho explora um caso de uso no qual um ativo digital corporativo tokenizado é originalmente emitido em uma rede permissionada Hyperledger Fabric e, por meio do Hyperledger Cacti, tem sua representação bloqueada nessa rede de origem e espelhada (\textit{mint}) em uma rede pública Ethereum, permitindo que esse ativo seja auditado, transacionado e utilizado por aplicações Web3 sem comprometer a governança e a confidencialidade da rede corporativa de origem.
+
+\section{Definição do Problema}
+\label{sec:problema}
+
+A falta de interoperabilidade entre blockchains públicas e permissionadas impede que informações, ativos digitais e estados de transações circulem de forma segura entre diferentes redes \cite{belchior2021,li2025}. Como consequência, processos corporativos que dependem de registros externos, aplicações que necessitam validar credenciais públicas, ou sistemas que desejam combinar a transparência de redes abertas com a privacidade de redes privadas enfrentam barreiras arquiteturais e operacionais \cite{han2023}. Portanto, a questão central que motiva este trabalho é: \textbf{Como estabelecer uma comunicação segura, confiável e automatizada entre ambientes blockchain fundamentalmente heterogêneos, como o Hyperledger Fabric e o Ethereum?}
+
+\section{Justificativa}
+
+Do ponto de vista acadêmico, a interoperabilidade entre blockchains públicas e permissionadas figura como uma das fronteiras mais ativas de pesquisa em sistemas distribuídos, uma vez que exige a conciliação de modelos de consenso, governança e privacidade fundamentalmente distintos \cite{belchior2021,khan2021}. Do ponto de vista social e tecnológico, a ausência de mecanismos padronizados de comunicação entre esses ambientes limita a adoção de soluções híbridas em setores estratégicos, como identidade digital, saúde, cadeias de suprimentos e moedas digitais de bancos centrais, nos quais dados sensíveis mantidos em redes corporativas fechadas eventualmente precisam ser auditados ou utilizados por ecossistemas públicos e descentralizados \cite{augusto2023,gomez2024}. Investigar e prototipar soluções de integração como as oferecidas pelo Hyperledger Cacti contribui, portanto, tanto para o avanço teórico da área de interoperabilidade quanto para a viabilização prática de aplicações corporativas que dependem da convivência entre esses dois modelos de blockchain.
+
+Com o objetivo de tornar essas integrações mais seguras, padronizadas e acessíveis, a Linux Foundation\footnote{Disponível em: \url{https://www.linuxfoundation.org}. Acesso em: 24 jun. 2026.} introduziu o Hyperledger Cacti \cite{linux2022}. Esse \textit{framework} oferece uma arquitetura modular para conectar redes blockchain diversas, incluindo redes públicas e permissionadas, expondo APIs unificadas para transferência de dados e execução coordenada de transações entre diferentes plataformas \cite{cacti2023}. Entre seus conectores, destacam-se o suporte nativo a Hyperledger Fabric e Ethereum, o que permite a criação de protótipos reais de comunicação entre redes que seguem modelos distintos de consenso, governança e privacidade \cite{cacti2023,androulaki2018,wood2014}.
+
+\section{Objetivos}
+
+\subsection{Objetivo Geral}
+
+Desenvolver um protótipo funcional de integração entre Hyperledger Fabric e Ethereum utilizando o Hyperledger Cacti com base nos desafios e modelos de interoperabilidade analisados, demonstrando o fluxo de comunicação e troca de informações entre essas redes heterogêneas.
+
+\subsection{Objetivos Específicos}
+\label{sec:objetivos-especificos}
+
+\begin{itemize}
+  \item Investigar os conceitos fundamentais de blockchains públicas e permissionadas, revisar o estado da arte das abordagens de interoperabilidade e estudar a arquitetura do Hyperledger Cacti, destacando as diferenças de arquitetura, consenso, governança e segurança entre as redes, os modelos baseados em \textit{bridges}, oráculos e relés, e os conectores e mecanismos de comunicação do Cacti.
+  \item Configurar ambientes de teste independentes de Hyperledger Fabric e Ethereum, simulando redes públicas e permissionadas para fins de experimentação.
+  \item Implementar um protótipo de interoperabilidade entre Fabric e Ethereum utilizando Hyperledger Cacti, realizando a comunicação bidirecional de dados ou transações.
+  \item Identificar limitações e oportunidades de evolução, discutindo como soluções de interoperabilidade podem ser aprimoradas para casos corporativos e aplicações Web3.
+\end{itemize}
+
+\section{Escopo do Trabalho}
+
+Este trabalho realiza um estudo teórico e prático sobre interoperabilidade entre blockchains públicas e permissionadas, culminando na implementação de um protótipo de integração entre Hyperledger Fabric e Ethereum utilizando o Hyperledger Cacti, buscando compreender os desafios, limitações e potencialidades dessas arquiteturas híbridas, bem como suas aplicações em cenários reais \cite{belchior2021,cacti2023}. A avaliação de desempenho foi realizada em ambiente local controlado; não fazem parte do escopo análises em larga escala ou em redes públicas de produção, comparações experimentais com outros \textit{frameworks}, o desenvolvimento de aplicações completas nem a migração para o Hyperledger Fabric-X, mantendo o foco na demonstração prática.
+
+\section{Metodologia}
+\label{sec:metodologia}
+
+Trata-se de uma pesquisa aplicada, de caráter exploratório, que combina revisão da literatura com o desenvolvimento e a avaliação experimental de um protótipo. O trabalho foi conduzido nas seguintes etapas:
+
+\begin{enumerate}
+  \item \textbf{Revisão da literatura:} levantamento não sistemático dos fundamentos de blockchains públicas e permissionadas, das abordagens de interoperabilidade e do Hyperledger Cacti, bem como de trabalhos que o aplicaram a redes heterogêneas (\autoref{cap:fundamentacao} e \autoref{cap:relacionados}).
+  \item \textbf{Definição da proposta:} escolha de um caso de uso de transferência de ativo entre as redes (bloqueio no Fabric e cunhagem no Ethereum, com o caminho inverso), da arquitetura do protótipo e da lógica dos contratos inteligentes de cada rede (\autoref{cap:proposta}).
+  \item \textbf{Implementação e validação funcional:} configuração dos ambientes de teste em contêineres, desenvolvimento dos contratos e do nó de integração sobre o Cacti, e validação por testes unitários, ponta a ponta e de falha (\autoref{cap:implementacao}).
+  \item \textbf{Avaliação experimental:} medição da sobrecarga introduzida pela ponte em relação às operações locais de cada rede \cite{augusto2023}, segundo as métricas do \textit{Hyperledger Blockchain Performance Metrics White Paper} \cite{hyperledger2018}: latência e vazão de transações, além do custo em gás no Ethereum, expresso monetariamente por um preço de referência, já que o \textit{ether} de uma rede local não tem valor de mercado. As linhas de base de cada rede são medidas com o Hyperledger Caliper \cite{caliper2026}, e as travessias entre redes, que o Caliper não acompanha, com um gerador de carga próprio (\autoref{cap:resultados}).
+  \item \textbf{Análise e discussão:} interpretação dos resultados à luz da questão central da \autoref{sec:problema}, com a identificação de limitações do protótipo e do \textit{framework} e de oportunidades de evolução (\autoref{cap:resultados} e \autoref{cap:conclusao}).
+\end{enumerate}
+
+\section{Organização do Trabalho}
+
+Este documento está organizado da seguinte forma: o \autoref{cap:fundamentacao} apresenta a Fundamentação Teórica, detalhando os conceitos de blockchains públicas e permissionadas e a arquitetura do Hyperledger Cacti. O \autoref{cap:relacionados} aborda os Trabalhos Relacionados, mapeando o estado da arte e destacando as diferenças desta pesquisa. O \autoref{cap:proposta} descreve a Proposta Arquitetural do protótipo. O \autoref{cap:implementacao} detalha a implementação do protótipo, e o \autoref{cap:resultados} apresenta e discute os resultados da avaliação. Por fim, o \autoref{cap:conclusao} apresenta as conclusões e os trabalhos futuros.

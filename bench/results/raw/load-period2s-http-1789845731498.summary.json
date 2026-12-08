@@ -1,0 +1,98 @@
+[
+  {
+    "rótulo": "period2s",
+    "direção": "ida",
+    "taxa (TPS)": 1,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 0.98,
+    "lat. média (s)": 2.68,
+    "p50 (s)": 2.91,
+    "p95 (s)": 4.05,
+    "máx (s)": 4.13
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "volta",
+    "taxa (TPS)": 1,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 0.94,
+    "lat. média (s)": 7.72,
+    "p50 (s)": 7.82,
+    "p95 (s)": 11.15,
+    "máx (s)": 11.27
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "ida",
+    "taxa (TPS)": 5,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 4.7,
+    "lat. média (s)": 2.31,
+    "p50 (s)": 2.36,
+    "p95 (s)": 3.21,
+    "máx (s)": 3.25
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "volta",
+    "taxa (TPS)": 5,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 3.58,
+    "lat. média (s)": 8.98,
+    "p50 (s)": 8.76,
+    "p95 (s)": 12.51,
+    "máx (s)": 13.12
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "ida",
+    "taxa (TPS)": 10,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 8.68,
+    "lat. média (s)": 2.55,
+    "p50 (s)": 2.58,
+    "p95 (s)": 3.48,
+    "máx (s)": 3.52
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "volta",
+    "taxa (TPS)": 10,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 4.28,
+    "lat. média (s)": 13.86,
+    "p50 (s)": 14.27,
+    "p95 (s)": 18.73,
+    "máx (s)": 19.1
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "ida",
+    "taxa (TPS)": 20,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 12.11,
+    "lat. média (s)": 5.43,
+    "p50 (s)": 5.55,
+    "p95 (s)": 7.19,
+    "máx (s)": 7.74
+  },
+  {
+    "rótulo": "period2s",
+    "direção": "volta",
+    "taxa (TPS)": 20,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 4.14,
+    "lat. média (s)": 15.9,
+    "p50 (s)": 15.73,
+    "p95 (s)": 18.25,
+    "máx (s)": 19.51
+  }
+]

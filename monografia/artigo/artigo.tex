@@ -1,0 +1,174 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx,url}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\graphicspath{{../figuras/}}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\sloppy
+
+\title{Interoperabilidade entre Blockchains Públicas\\ e Permissionadas:
+  Um Protótipo de Integração entre\\ Hyperledger Fabric e Ethereum
+  utilizando Hyperledger Cacti}
+
+\author{Giovane Pimentel de Sousa\inst{1}, Johann Westphall\inst{1}, Jean Everson Martina\inst{1}}
+
+\address{Departamento de Informática e Estatística\\ Universidade Federal de Santa Catarina (UFSC)\\
+  Florianópolis -- SC -- Brasil
+  \email{giovanespace@gmail.com, johannwestphall@gmail.com, jean.martina@ufsc.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This work develops a bidirectional bridge prototype between Hyperledger Fabric and Ethereum using Hyperledger Cacti. An asset registered on Fabric is locked at the origin and represented by an ERC-721 token on Ethereum; the reverse path burns the token and returns the asset to its original owner. A node combining the official Cacti connectors with a custom business logic plugin verifies the state of both networks before each action and recovers from failures. In 3,200 measured crossings, all completed without duplicate minting, even after abruptly killing the bridge. Up to 10 transactions per second, the bridge overhead ranged from 0.18 to 0.66~s, and the Ethereum block time dominated latency. The evaluation also identified two performance limitations in the Cacti connectors.
+\end{abstract}
+
+\begin{resumo}
+  Este trabalho desenvolve um protótipo de ponte bidirecional entre o Hyperledger Fabric e o Ethereum utilizando o Hyperledger Cacti. Um ativo registrado no Fabric é bloqueado na origem e representado por um \textit{token} ERC-721 no Ethereum; o caminho inverso queima o \textit{token} e devolve o ativo ao dono original. Um \textit{plugin} de lógica de negócios próprio, sobre os conectores oficiais do Cacti, verifica o estado das duas redes antes de cada ação e se recupera de falhas. As 3.200 travessias medidas foram concluídas sem cunhagem duplicada, mesmo com a ponte interrompida. Até 10 transações por segundo, a sobrecarga da ponte ficou entre 0,18 e 0,66~s, e o tempo de bloco do Ethereum dominou a latência. A avaliação também identificou dois limitantes de desempenho nos conectores do Cacti.
+\end{resumo}
+
+\section{Introdução}
+
+O ecossistema de blockchain evoluiu em duas frentes. De um lado, redes públicas como o Ethereum viabilizaram aplicações abertas e descentralizadas \cite{wood2014,narayanan2016}. De outro, organizações privadas e governamentais adotaram blockchains permissionadas, como o Hyperledger Fabric, pela necessidade de controle de acesso, confidencialidade e cumprimento de requisitos regulatórios \cite{androulaki2018}. Os dois ambientes, porém, operam majoritariamente de forma isolada, o que fragmenta o ecossistema e limita aplicações que dependam de ambos \cite{belchior2021,han2023}.
+
+A interoperabilidade entre essas redes permitiria, por exemplo, que um ativo emitido sob a governança de um consórcio fosse auditado e utilizado por aplicações em uma rede pública. A questão que motiva este trabalho é: \textbf{como estabelecer uma comunicação segura, confiável e automatizada entre ambientes blockchain fundamentalmente heterogêneos, como o Hyperledger Fabric e o Ethereum?} O Fabric e o Ethereum foram escolhidos por serem, respectivamente, a plataforma permissionada mais adotada em contextos corporativos e o padrão de fato para contratos inteligentes em redes públicas \cite{androulaki2018,wood2014}.
+
+Para investigar essa questão, este trabalho desenvolve e avalia um protótipo de ponte bidirecional entre as duas redes, construído sobre o Hyperledger Cacti, \textit{framework} de interoperabilidade da Linux Foundation \cite{linux2022,cacti2023}. Trata-se de uma pesquisa aplicada, de caráter exploratório, que combina revisão da literatura com o desenvolvimento e a avaliação experimental do protótipo. As contribuições são: (i) um protótipo funcional, com recuperação de falhas, que conecta Fabric e Ethereum pelos conectores oficiais do Cacti; (ii) um protocolo de avaliação híbrido, que mede travessias assíncronas entre redes, o que o Hyperledger Caliper \cite{caliper2026} não faz sozinho; e (iii) a identificação de dois comportamentos do Cacti 2.0.0 que limitam o desempenho de uma ponte.
+
+O restante do artigo está organizado da seguinte forma: a Seção~\ref{sec:fundamentacao} apresenta os conceitos necessários; a Seção~\ref{sec:relacionados}, os trabalhos relacionados; a Seção~\ref{sec:proposta}, a proposta e a implementação do protótipo; a Seção~\ref{sec:avaliacao}, a avaliação; a Seção~\ref{sec:discussao}, a discussão; e a Seção~\ref{sec:conclusao}, as conclusões.
+
+\section{Fundamentação}
+\label{sec:fundamentacao}
+
+\textbf{Ethereum e Hyperledger Fabric.} O Ethereum é uma blockchain pública cujas contas são identificadas por pares de chaves assimétricas e cujos contratos inteligentes executam na \textit{Ethereum Virtual Machine} (EVM), pagando pelo processamento em gás \cite{wood2014}. Desde a transição para prova de participação, a rede principal produz um bloco a cada \textit{slot} de 12 segundos \cite{ethereumpos2026}. \textit{Tokens} não fungíveis seguem o padrão ERC-721, em que cada \textit{token} tem um identificador único \cite{entriken2018}. O Hyperledger Fabric é uma blockchain permissionada em que cada participante tem uma identidade X.509 emitida por uma autoridade certificadora de sua organização. Suas transações seguem o fluxo executar-ordenar-validar: os \textit{peers} executam e endossam a transação, o serviço de ordenação a inclui em um bloco e cada \textit{peer} valida o bloco antes de aplicá-lo ao estado \cite{androulaki2018,fabric2026}.
+
+\textbf{Pontes e modelos de confiança.} Pontes (\textit{bridges}) transferem ativos entre redes, em geral pelo padrão de bloqueio e cunhagem: o ativo é bloqueado na origem e uma representação dele é cunhada no destino; o caminho inverso queima a representação e libera o original. A ponte precisa preservar o invariante de que o ativo seja utilizável em no máximo uma das redes; as principais classes de ataque a pontes são formas de quebrá-lo, como cunhar sem bloqueio, desbloquear sem queima e reapresentar um mesmo evento (\textit{replay}) \cite{augusto2024}. A questão central de uma ponte é como a rede de destino se convence de que um evento ocorreu na origem, o que exige algum grau de confiança \cite{zamyatin2021}. As abordagens se dividem em três grupos \cite{augusto2024}: \textbf{terceiros confiáveis}, em que um único operador observa a origem e age no destino; \textbf{confiança distribuída}, em que a validação é repartida entre vários participantes com assinaturas M-de-N; e \textbf{validação nativa do estado}, em que a rede de destino verifica, por meio de um cliente leve da origem, uma prova de que o evento consta de um bloco aceito pelo consenso.
+
+\textbf{Hyperledger Cacti.} O Cacti resulta da fusão de dois projetos, Cactus e Weaver, e opera externamente às redes que interliga, sem modificar seu consenso \cite{cacti2023,gomez2024}. Do Cactus, herda um servidor de API que hospeda \textit{plugins}: conectores de livro-razão (\textit{ledger connectors}) para cada plataforma, cofres de chaves (\textit{keychains}) e \textit{Business Logic Plugins} (BLPs), que implementam a lógica de uma aplicação entre redes \cite{montgomery2022}. Do Weaver, herda relés que trocam dados entre redes acompanhados de provas verificadas pela rede de destino, disponíveis apenas para Fabric e Corda. O Cacti também implementa o \textit{Secure Asset Transfer Protocol} (SATP), protocolo de transferência de ativos entre \textit{gateways} em padronização no IETF \cite{augusto2023}.
+
+\section{Trabalhos Relacionados}
+\label{sec:relacionados}
+
+\cite{belchior2021} propõem uma taxonomia das soluções de interoperabilidade e classificam relés confiáveis, como o Cacti, entre os conectores híbridos, apontando-os como a abordagem mais viável a curto e médio prazo para conectar redes permissionadas sem modificar seus protocolos. \cite{khan2021} analisam o papel dos contratos inteligentes na interoperabilidade e \cite{silva2025} discutem arquiteturas multi-blockchain, destacando a flexibilidade do Cacti por não exigir criptomoeda nativa nem alteração do consenso.
+
+Entre as aplicações práticas, \cite{augusto2023} construíram uma ponte de moedas digitais de bancos centrais entre o Fabric e o Hyperledger Besu, compatível com a EVM, usando o Cacti e o SATP, e \cite{gomez2024} analisou a segurança dessa mesma ponte, com mitigações contra o desvio de destinatário. \cite{santos2021} utilizou o Hyperledger Cactus, anterior à fusão, para integrar Fabric e Ethereum na digitalização de letras de câmbio, e \cite{costa2025} utilizou o Weaver para integrar duas redes Fabric nas áreas de educação e saúde. Diferentemente desses trabalhos, o presente estudo integra uma rede permissionada (Fabric) a uma rede pública (Ethereum) com a versão unificada do Cacti, em um caso de uso não restrito ao setor financeiro, e mede a sobrecarga introduzida pela ponte em relação às operações isoladas de cada rede.
+
+\section{Proposta e Implementação}
+\label{sec:proposta}
+
+\subsection{Caso de uso}
+
+Uma organização registra um ativo digital em sua rede Fabric. O dono bloqueia o ativo, informando um endereço Ethereum; o nó de integração detecta o bloqueio, confirma-o no Fabric e cunha um \textit{token} ERC-721 que representa o ativo nesse endereço. O caminho inverso queima o \textit{token} e desbloqueia o ativo, sempre em favor do dono original. Esse fluxo caracteriza uma \textbf{ponte de representação}, e não de transferência de posse: o ativo permanece ancorado no Fabric, sob a governança do consórcio, e o \textit{token} é sua representação auditável no Ethereum. A escolha impede que um evento na rede pública, como o roubo do \textit{token}, transfira o ativo para fora da organização emissora. O modelo corresponde a situações reais, como a tokenização de créditos de carbono, em que a Verra, em 2022, proibiu a criação de \textit{tokens} a partir de créditos aposentados e passou a estudar sua imobilização no próprio registro \cite{verra2022}, ou a diplomas emitidos em rede permissionada cuja autenticidade se queira verificar publicamente.
+
+\subsection{Arquitetura}
+
+A arquitetura (Figura~\ref{fig:arquitetura}) tem três componentes conteinerizados. A rede de origem é a \textit{test-network} do Fabric 2.5, com duas organizações, um nó de ordenação Raft e um \textit{peer} por organização \cite{fabric2026}. A rede de destino é um nó Geth v1.16.9 em modo de desenvolvimento, com tempo de bloco configurável; essa versão foi fixada porque a seguinte ativa \textit{forks} ainda não adotados na rede principal, que reprecificam o acesso ao estado e elevariam o gás da cunhagem de cerca de 148 mil para 700 mil unidades \cite{geth2026}. O nó de integração é um servidor de API do Cacti 2.0.0 que hospeda um \textit{keychain} com as credenciais da ponte, os conectores Fabric e Ethereum e um BLP próprio, que coordena as travessias. Toda interação do BLP com as redes ocorre pelos conectores do Cacti.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{figura2-arquitetura.png}
+  \caption{Arquitetura do protótipo}
+  \label{fig:arquitetura}
+\end{figure}
+
+\subsection{Contratos inteligentes}
+
+O \textit{chaincode} \cod{asset}, em Go, registra cada ativo com dono (identidade X.509), estado (\cod{ACTIVE} ou \cod{LOCKED}), endereço de destino, o identificador da transação de bloqueio vigente (\cod{lockTxId}) e um \textit{hash} de seus campos imutáveis. \cod{LockAsset} só pode ser invocada pelo dono e emite o evento \cod{AssetLocked}. \cod{UnlockAsset} só pode ser invocada pela identidade da ponte, reconhecida por um atributo do seu certificado, e exige que o \cod{lockRef} informado coincida com o bloqueio vigente, o que impede que um pedido antigo desbloqueie uma travessia posterior (\textit{replay}).
+
+O contrato \cod{BridgedAsset}, em Solidity com a biblioteca OpenZeppelin \cite{openzeppelin2026}, deriva o \cod{tokenId} do identificador do ativo (\cod{keccak256(assetId)}) e guarda sua origem. \cod{mint} e \cod{burn} são restritas a um papel de ponte, separado do papel de administrador, que pode revogá-lo. \cod{mint} recusa um \cod{lockRef} já processado e, pela semântica do ERC-721, um \cod{tokenId} existente, o que previne a cunhagem dupla. Para pedir a volta, o dono invoca \cod{requestReturn}, que transfere o \textit{token} para a custódia do contrato.
+
+\subsection{Nó de integração}
+
+Na \textbf{ida}, o BLP recebe do conector Fabric os blocos do canal e identifica as transações de \cod{LockAsset}. Como o bloco não informa se a transação foi validada, o BLP lê o ativo no Fabric e confirma que ele está bloqueado com o mesmo \cod{lockTxId} e destinatário; verifica também se o \cod{lockRef} já foi processado no Ethereum; só então envia o \cod{mint}. Na \textbf{volta}, a cada novo bloco do Ethereum o BLP busca os eventos \cod{ReturnRequested}, queima o \textit{token} em custódia e, após confirmar no Fabric que o ativo continua bloqueado com o mesmo \cod{lockRef}, invoca \cod{UnlockAsset}.
+
+O projeto parte do princípio de que as redes são a fonte da verdade e o banco da ponte (SQLite) apenas registra o progresso. Daí decorrem três mecanismos: \textbf{idempotência} por verificação \textit{on-chain} antes de cada ação, reforçada pelos contratos; \textbf{\textit{checkpoint} atômico}, em que os eventos de um bloco e o novo \textit{checkpoint} de cada rede são gravados na mesma transação, permitindo retomar após uma falha; e \textbf{retentativas} com recuo exponencial. Ativos distintos são processados em paralelo, o que exigiu alocar explicitamente os \textit{nonces} da conta da ponte no Ethereum. A validação funcional incluiu testes unitários dos dois contratos, um teste ponta a ponta e um teste de falha em que o processo da ponte é encerrado abruptamente (\cod{SIGKILL}) com travessias em andamento: após o reinício, todas foram concluídas, sem cunhagem duplicada nem ativos presos.
+
+\section{Avaliação}
+\label{sec:avaliacao}
+
+\subsection{Protocolo experimental}
+
+Os experimentos foram executados em uma única máquina (12 núcleos, 20 GB de RAM), o que elimina erros de sincronização entre os relógios das redes. Seguindo o \textit{Hyperledger Blockchain Performance Metrics White Paper} \cite{hyperledger2018}, mediram-se a latência e a vazão de transações, além do gás consumido no Ethereum. Como o Caliper mede transações submetidas e confirmadas em um mesmo sistema, e uma travessia começa no Fabric e termina com uma transação emitida pela ponte no Ethereum, a avaliação foi dividida em duas partes: \textbf{linhas de base} de cada rede, medidas com o Caliper e a ponte desligada; e \textbf{travessias ponta a ponta}, medidas por um gerador de carga próprio, que submete travessias em taxa fixa e mede o intervalo entre a submissão na origem e o efeito no destino. As marcas de tempo registradas pela ponte permitem decompor essa latência por etapa.
+
+Foram avaliadas quatro taxas (1, 5, 10 e 20 TPS), com 100 travessias por sentido, dois tempos de bloco no Ethereum (2~s e 12~s, este equivalente ao da rede principal) e duas formas de observação de blocos pelo conector Ethereum. Ao todo, foram medidas 3.200 travessias, todas concluídas, sem falhas e sem cunhagem duplicada.
+
+\subsection{Resultados}
+
+Nas linhas de base, a latência do bloqueio no Fabric caiu de 1,23~s a 1 TPS para 0,24~s a 20 TPS, efeito do corte de blocos do serviço de ordenação, que fecha um bloco com 10 transações ou após 2~s. No Ethereum, a latência do \cod{mint} correspondeu a cerca de meio intervalo de bloco ($\approx$~1~s e $\approx$~6--7~s). A Tabela~\ref{tab:ponta-a-ponta} apresenta as travessias ponta a ponta.
+
+\begin{table}[ht]
+  \centering
+  \caption{Latência média e vazão efetiva das travessias (lotes de 100)}
+  \label{tab:ponta-a-ponta}
+  \small
+  \begin{tabularx}{\textwidth}{RR|RR|RR}
+    \toprule
+    & & \multicolumn{2}{c|}{\textbf{Ida}} & \multicolumn{2}{c}{\textbf{Volta}} \\
+    \textbf{Bloco} & \textbf{TPS} & \textbf{Média (s)} & \textbf{Vazão} & \textbf{Média (s)} & \textbf{Vazão} \\
+    \midrule
+    2 s  & 1  & 2,69  & 0,98  & 4,68  & 0,96 \\
+    2 s  & 5  & 2,38  & 4,69  & 4,70  & 4,20 \\
+    2 s  & 10 & 2,14  & 8,54  & 11,74 & 4,52 \\
+    2 s  & 20 & 5,69  & 10,63 & 15,51 & 5,37 \\
+    \midrule
+    12 s & 1  & 7,21  & 0,93  & 20,75 & 0,82 \\
+    12 s & 5  & 7,75  & 4,02  & 26,31 & 2,38 \\
+    12 s & 10 & 7,06  & 4,63  & 33,44 & 2,58 \\
+    12 s & 20 & 10,24 & 7,86  & 36,03 & 2,58 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Até 10 TPS, a ida levou de 2,1 a 2,7~s com blocos de 2~s e de 7,1 a 7,8~s com blocos de 12~s, valores próximos da soma das linhas de base. A 20 TPS a latência cresce e a vazão deixa de acompanhar a taxa de envio, o que indica saturação. A volta é mais lenta porque envolve duas transações no Ethereum (\cod{requestReturn} e \cod{burn}) e porque o \cod{burn}, enviado assim que o bloco com o pedido é produzido, espera quase um intervalo de bloco inteiro. A vazão foi medida em lotes curtos, nos quais a latência domina o intervalo observado, e não caracteriza a capacidade em regime permanente.
+
+A decomposição da ida (Figura~\ref{fig:decomp-ida}) mostra que a etapa atribuível à ponte (verificação do estado e envio do \cod{mint}) custou entre 0,18 e 0,66~s até 10 TPS, de 7\% a 31\% da latência com blocos de 2~s e menos de 10\% com blocos de 12~s. Nesse regime, o fator dominante para o usuário é o tempo de bloco do Ethereum. A 20 TPS a etapa da ponte sobe para $\approx$~3,1~s e passa a ser o gargalo, quase inteiramente na verificação \textit{on-chain}.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\textwidth]{decomposicao_ida.pdf}
+  \caption{Decomposição da latência média da ida por etapa}
+  \label{fig:decomp-ida}
+\end{figure}
+
+\subsection{Limitações observadas no Hyperledger Cacti}
+
+\textbf{Conector Fabric: uma conexão por chamada.} Cada chamada do conector Fabric cria e descarta uma conexão com a rede. Em um \textit{microbenchmark}, uma leitura pelo conector custou 68,9~ms, contra 3,3~ms pelo cliente oficial Fabric Gateway, cerca de 20 vezes mais; 50 leituras concorrentes levaram 2.885~ms, contra 39~ms. Isso explica o crescimento da etapa de verificação a 20 TPS e o domínio do desbloqueio na volta a partir de 10 TPS.
+
+\textbf{Conector Ethereum: observação por consultas periódicas.} Quando recebe a URL HTTP do nó, o conector Ethereum observa novos blocos consultando o nó a cada 5~s, em vez de subscrever a eventos via \textit{websocket}. Como a ponte detecta os pedidos de devolução por esse fluxo, a subscrição reduziu em até 48\% a latência média da volta com blocos de 2~s. O ganho diminui quando outro fator domina, como blocos de 12~s ou o desbloqueio no Fabric em taxas altas.
+
+\subsection{Custo em gás}
+
+O \cod{mint} consumiu de $\approx$~148 mil a 193 mil unidades de gás, conforme o tamanho do identificador do ativo; o \cod{requestReturn}, pago pelo usuário, $\approx$~55 mil a 62 mil; e o \cod{burn}, $\approx$~55 mil. Uma travessia completa consome, portanto, $\approx$~300 mil unidades, das quais $\approx$~250 mil são pagas pela ponte; ao preço de referência de 1 gwei, $\approx$~0,0003 ETH. Como é a organização emissora que tem interesse em publicar a representação do ativo, o mais direto é o consórcio arcar com esse custo como despesa operacional da ponte, ou cobrá-lo do usuário como uma taxa no bloqueio.
+
+\section{Discussão}
+\label{sec:discussao}
+
+Os resultados respondem afirmativamente à questão de pesquisa: com o Cacti foi possível estabelecer uma comunicação bidirecional e automatizada entre Fabric e Ethereum, com estado consistente mesmo sob falhas do nó de integração e sobrecarga pequena em relação ao tempo de bloco do Ethereum.
+
+\textbf{Modelo de confiança.} O protótipo adota um \textit{relay} único e confiável, que corresponde ao grupo dos terceiros confiáveis \cite{augusto2024,belchior2021}. Nenhuma das redes recebe prova da outra: o contrato no Ethereum verifica apenas que o \cod{mint} veio da conta da ponte, e o \textit{chaincode}, que o desbloqueio veio da identidade da ponte com o \cod{lockRef} vigente. As verificações \textit{on-chain} protegem contra falhas de uma ponte honesta, mas uma ponte comprometida poderia cunhar sem bloqueio ou desbloquear sem queima; não poderia, contudo, transferir o ativo para outra identidade no Fabric. Reduzir essa confiança exigiria que cada rede verificasse uma prova da outra: o contrato no Ethereum, as assinaturas de endosso dos \textit{peers} sobre o bloqueio, verificação barateada pelo pré-compilado de assinaturas P-256 ativado no \textit{fork} Osaka; e o \textit{chaincode}, uma prova de inclusão do recibo do \cod{burn} em um bloco aceito pelo consenso, o que exige manter no Fabric um cliente leve do Ethereum, apoiado nas assinaturas de seu comitê de sincronização \cite{ethereumlight2026}.
+
+\textbf{Ponte de representação.} Devolver o ativo sempre ao dono original elimina o desvio de destinatário na volta \cite{gomez2024}: se quem pede a devolução pudesse indicar a identidade que recebe o ativo, um atacante que obtivesse o \textit{token}, por exemplo por um golpe de aprovação de transferência, resgataria o ativo para si, e o Fabric não teria como relacionar o endereço Ethereum à identidade X.509 indicada. Com a regra adotada, o pior desfecho de um \textit{token} roubado é sua queima com a devolução do ativo ao dono. O custo é que o direito de resgate não acompanha a transferência do \textit{token}, de modo que o protótipo atende a cenários de comprovação pública, mas não à revenda do ativo na rede pública. Uma ponte de transferência de posse exigiria um registro que vinculasse endereços Ethereum a identidades X.509, com prova de posse das duas chaves.
+
+\textbf{Limitações do estudo.} As redes são locais e de desenvolvimento, com um \textit{peer} por organização e um nó Ethereum; os lotes de 100 travessias não caracterizam a capacidade em regime permanente; e a linha de base do Ethereum foi medida com o Caliper 0.6.0, último a oferecer conector Ethereum.
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho desenvolveu e avaliou um protótipo de ponte bidirecional entre o Hyperledger Fabric e o Ethereum sobre o Hyperledger Cacti. A comunicação foi automatizada por um BLP próprio sobre os conectores oficiais; mostrou-se segura dentro do modelo de confiança adotado, graças ao controle de acesso nos contratos, à verificação \textit{on-chain} e às proteções contra cunhagem dupla e \textit{replay}; e confiável, com as 3.200 travessias concluídas, inclusive após a interrupção abrupta da ponte. Até 10 TPS, a sobrecarga da ponte ficou entre 0,18 e 0,66~s, e o tempo de bloco do Ethereum foi o fator dominante da latência. A avaliação também identificou dois limitantes do Cacti 2.0.0: a criação de uma conexão por chamada no conector Fabric e a observação de blocos por consultas periódicas no conector Ethereum.
+
+Como trabalhos futuros, propõem-se: verificar provas criptográficas entre as redes, em substituição à confiança no \textit{relay}, ou distribuir essa confiança entre múltiplos validadores ou pelo SATP; reutilizar conexões no conector Fabric e adotar a subscrição a eventos como padrão no conector Ethereum, como contribuição ao próprio Cacti; repetir a avaliação em uma rede de testes pública e com lotes maiores; evoluir para uma ponte de transferência de posse; e avaliar a migração para o Hyperledger Fabric-X, rearquitetura do Fabric voltada a altos volumes de ativos digitais \cite{fabricx2025}. O código-fonte e os \textit{scripts} que reproduzem o ambiente e os experimentos estão disponíveis publicamente\footnote{\url{https://github.com/GiovanePS/tcc-repo}}.
+
+\bibliographystyle{sbc}
+\bibliography{../referencias}
+
+\end{document}

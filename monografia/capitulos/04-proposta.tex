@@ -1,0 +1,51 @@
+\chapter{Proposta Arquitetural}
+\label{cap:proposta}
+
+Este capítulo apresenta a proposta do protótipo, delineando o cenário de caso de uso escolhido, a arquitetura da integração entre as redes Hyperledger Fabric e Ethereum por meio do \textit{framework} Hyperledger Cacti e a especificação dos contratos inteligentes envolvidos. Os detalhes de implementação são apresentados no \autoref{cap:implementacao}, e os resultados da avaliação, no \autoref{cap:resultados}.
+
+\section{Descrição do Cenário de Caso de Uso}
+\label{sec:caso-de-uso}
+
+Para validar a interoperabilidade entre os ambientes público e permissionado, optou-se pela implementação de um cenário clássico de transferência e verificação de um ativo digital corporativo (um \textit{token}). Esse modelo foi escolhido por representar um dos desafios mais proeminentes na literatura de integração de sistemas: a capacidade de garantir que um ativo originado em um ecossistema restrito possa ser auditado e manipulado em um ecossistema público sem a ocorrência de gastos duplos (\textit{double-spending}) \cite{belchior2021,gomez2024}.
+
+O fluxo do caso de uso consiste em:
+
+\begin{enumerate}
+  \item Uma organização emite e registra um ativo digital (representando um certificado ou uma unidade de valor) em sua rede permissionada interna, operada pelo Hyperledger Fabric.
+  \item Através do nó retransmissor (\textit{relay}) do Hyperledger Cacti, o ativo é bloqueado (\textit{locked}) ou inativado na rede de origem, permanecendo nesse estado enquanto sua representação estiver ativa na rede Ethereum.
+  \item O nó do Cacti detecta esse bloqueio, confirma-o consultando o estado da rede de origem e aciona a rede pública (Ethereum) para cunhar (\textit{mint}) uma representação deste ativo na carteira (\textit{wallet}) pública indicada pelo dono no momento do bloqueio.
+  \item O processo inverso (\textit{bridge-back}) destrói a representação no Ethereum e desbloqueia o ativo original no Fabric, sempre em favor do dono original, garantindo a conservação do estado global entre as duas arquiteturas heterogêneas \cite{augusto2023}.
+\end{enumerate}
+
+Esse fluxo caracteriza uma ponte de representação, e não de transferência de posse. Em uma ponte de transferência de posse, o direito sobre o ativo acompanha o \textit{token}: quem o detiver na rede pública pode resgatar o ativo na rede de origem. Na ponte de representação aqui adotada, o ativo permanece ancorado no Fabric, sob a governança do consórcio, e o \textit{token} funciona como sua representação auditável no Ethereum, que permite comprovar publicamente a existência do ativo e quem o detém sem que ele deixe o registro autoritativo. A escolha é deliberada: ela impede que um evento ocorrido na rede pública, como o roubo do \textit{token}, transfira um ativo corporativo para fora da organização emissora. As consequências dessa decisão e o caminho para uma ponte de transferência de posse são discutidos na \autoref{sec:discussao}.
+
+Esse modelo corresponde a situações reais em que um registro autoritativo precisa ser comprovado em uma rede pública sem perder o controle sobre o ativo. Um exemplo é o mercado voluntário de créditos de carbono, cujos créditos são emitidos e controlados por registros centralizados, como o da Verra. Iniciativas que levaram esses créditos a redes públicas o fizeram aposentando-os no registro e cunhando \textit{tokens} correspondentes, isto é, retirando o crédito da governança do registro. Em maio de 2022, a Verra proibiu a criação de \textit{tokens} a partir de créditos aposentados e anunciou que estudaria a imobilização dos créditos em contas do próprio registro para que pudessem ser tokenizados \cite{verra2022}, solução próxima ao bloqueio adotado neste trabalho: o ativo permanece no registro de origem, que continua a controlá-lo, e o \textit{token} apenas o representa na rede pública. Outro exemplo são diplomas e certificados emitidos por instituições em uma rede permissionada, cuja representação em uma rede pública permitiria a qualquer interessado verificar sua autenticidade sem que a instituição emissora perca o controle sobre o registro.
+
+\section{Arquitetura da Solução Proposta}
+\label{sec:arquitetura}
+
+A arquitetura do protótipo é estruturada em três componentes lógicos e computacionais distintos, operando em contêineres Docker independentes para simular um ambiente distribuído real \cite{santos2021,augusto2023}.
+
+\begin{itemize}
+  \item \textbf{Rede Permissionada de Origem (Hyperledger Fabric):} rede local baseada na \textit{test-network} oficial do Fabric 2.5, com duas organizações, Autoridades Certificadoras (Fabric CA), um serviço de ordenação (\textit{Orderer}) Raft e um nó \textit{Peer} por organização. O Fabric atua como a camada de registro autoritativo dos ativos \cite{androulaki2018,fabric2026}.
+  \item \textbf{Rede Pública/EVM de Destino (Ethereum):} instância local do cliente Go-Ethereum (Geth) v1.16.9 em modo de desenvolvimento, com tempo de bloco configurável, que simula a infraestrutura da Web3 descentralizada, com autenticação baseada em pares de chaves assimétricas \cite{wood2014,geth2026}. Optou-se por uma rede local, e não por uma rede de testes pública, para garantir a reprodutibilidade dos experimentos; a escolha da versão é justificada na \autoref{sec:decisoes}.
+  \item \textbf{Nó de Integração (Hyperledger Cacti):} atuando como a ``ponte'' (\textit{bridge}) entre as duas redes, um servidor de API do Hyperledger Cacti hospeda dois submódulos principais, o \textit{Fabric Ledger Connector} e o \textit{Ethereum Ledger Connector}, que traduzem as instruções entre as redes. A coordenação do fluxo é feita por um \textit{Business Logic Plugin} (BLP) próprio, que observa os eventos das duas redes, verifica o estado de origem e de destino antes de cada ação e submete as transações correspondentes com as credenciais da ponte. Em vez de manter um mapeamento entre as identidades X.509 do Fabric e os endereços do Ethereum, o endereço de destino é informado pelo próprio dono do ativo no momento do bloqueio, e a devolução ocorre sempre para o dono original, o que elimina o desvio de destinatário na volta \cite{gomez2024}, ataque exemplificado na \autoref{sec:discussao}. A \autoref{fig:arquitetura} apresenta a arquitetura geral do protótipo, evidenciando a posição do nó de integração entre as duas redes.
+\end{itemize}
+
+\begin{figure}[htb]
+  \centering
+  \caption{Arquitetura do protótipo de integração bidirecional entre Hyperledger Fabric e Ethereum}
+  \label{fig:arquitetura}
+  \includegraphics[width=\textwidth]{figuras/figura2-arquitetura.png}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{figure}
+
+\section{Definição dos Contratos Inteligentes (Chaincodes)}
+\label{sec:contratos}
+
+Como o Hyperledger Cacti opera exclusivamente na camada de aplicação, sem intervir na camada de consenso das redes envolvidas, ele depende da presença de contratos inteligentes preparados em ambas as pontas para realizar as mudanças de estado \cite{gomez2024}. Para o protótipo, definiu-se a seguinte lógica:
+
+\begin{itemize}
+  \item \textbf{No Hyperledger Fabric:} um \textit{chaincode} escrito em Go, com funções de criação e consulta de ativos, de bloqueio, restrita ao dono do ativo e que emite um evento legível pelo conector do Cacti, e de desbloqueio, restrita à identidade da ponte.
+  \item \textbf{No Ethereum:} um \textit{smart contract} escrito em Solidity segundo o padrão ERC-721 \cite{entriken2018}, para \textit{tokens} não fungíveis (NFTs), adequado para representar ativos únicos e identificáveis, de modo que cada ativo do Fabric corresponda a um único \textit{token}. O padrão ERC-20, para \textit{tokens} fungíveis, foi descartado porque o caso de uso envolve ativos individualizados. O contrato possui métodos restritos para cunhagem (\textit{mint}) e queima (\textit{burn}). Para mitigar vulnerabilidades e desvios de destinatários em pontes \textit{cross-chain}, somente a conta atrelada ao servidor do Hyperledger Cacti, por meio de um papel de controle de acesso dedicado e separado do papel de administrador, pode invocar essas funções de alteração de fornecimento \cite{gomez2024,augusto2023,openzeppelin2026}.
+\end{itemize}

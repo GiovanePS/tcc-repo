@@ -1,0 +1,126 @@
+\documentclass[oneside,coorientadorbanca]{ufsc-thesis-rn46-2019}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{lastpage}
+\setlist{nosep, labelindent=\parindent, leftmargin=*}
+
+\usepackage{newfloat}
+\DeclareFloatingEnvironment[name=Quadro, listname={Lista de quadros}, within=none]{quadro}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\makeatletter
+\patchcmd{\imprimircapa}{\iftoggle{ufscthesistcc}}{\iftoggle{ufscthesis@nunca}}{}{\PackageWarning{main}{patch do logo falhou}}
+\newtoggle{ufscthesis@nunca}
+\renewcommand{\coordenador}[2][]{%
+  \renewcommand{\imprimircoordenador}{\ufscthesis@certificador{#2}{Coordenador#1 do Curso}}}
+\makeatother
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Dados do trabalho                                            %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\titulo{Interoperabilidade entre Blockchains públicas e permissionadas: Um Protótipo de Integração entre Hyperledger Fabric e Ethereum utilizando Hyperledger Cacti}
+\autor{Giovane Pimentel de Sousa}
+\data{24 de novembro de 2026}
+\instituicao{Universidade Federal de Santa Catarina}
+\centro{Centro Tecnológico}
+\local{Florianópolis}
+
+\tcc
+\departamento{Departamento de Informática e Estatística}
+\curso{Sistemas de Informação}
+\titulode{Bacharel em Sistemas de Informação}
+
+\orientador{Johann Westphall, Dr.}
+\coorientador{Prof. Jean Everson Martina, Dr.}
+
+\coordenador{Prof. José Eduardo de Lucca, Me.}
+\membrobanca{Lucas Silva da Costa, Bel.}{Universidade Federal de Santa Catarina}
+\membrobanca{Luis Felipe Fabiane, Bel.}{Universidade Federal de Santa Catarina}
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Elementos pré-textuais                                       %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\pretextual%
+\imprimircapa%
+\imprimirfolhaderosto*
+
+\IfFileExists{ficha.pdf}{\protect\incluirfichacatalografica{ficha.pdf}}{\input{ficha-rascunho}}
+
+\imprimirfolhadecertificacao
+
+\input{capitulos/00-dedicatoria-agradecimentos}
+
+\input{capitulos/00-resumo}
+
+\listoffigures*
+\listoftables*
+{\renewcommand{\figurename}{Quadro}\listofquadros*}
+
+\begin{siglas}
+  \item[API] \textit{Application Programming Interface}
+  \item[BFT] \textit{Byzantine Fault Tolerance} (Tolerância a Falhas Bizantinas)
+  \item[BLP] \textit{Business Logic Plugin} (Plugin de Lógica de Negócios)
+  \item[CA] \textit{Certificate Authority} (Autoridade Certificadora)
+  \item[CB-dApp] \textit{Cross-blockchain Decentralized Application}
+  \item[CBDC] \textit{Central Bank Digital Currency}
+  \item[CFT] \textit{Crash Fault Tolerance} (Tolerância a Falhas por Parada)
+  \item[DeFi] \textit{Decentralized Finance} (Finanças Descentralizadas)
+  \item[DLT] \textit{Distributed Ledger Technology} (Tecnologia de Registro Distribuído)
+  \item[ERC] \textit{Ethereum Request for Comments}
+  \item[EVM] \textit{Ethereum Virtual Machine}
+  \item[IETF] \textit{Internet Engineering Task Force}
+  \item[LTS] \textit{Long-Term Support} (Suporte de Longo Prazo)
+  \item[MSP] \textit{Membership Service Provider} (Provedor de Serviços de Associação)
+  \item[MVCC] \textit{Multiversion Concurrency Control} (Controle de Concorrência Multiversão)
+  \item[NFT] \textit{Non-Fungible Token} (Token Não Fungível)
+  \item[PDC] \textit{Private Data Collection} (Coleção de Dados Privados)
+  \item[PoS] \textit{Proof of Stake}
+  \item[PoW] \textit{Proof of Work}
+  \item[REST] \textit{Representational State Transfer}
+  \item[SATP] \textit{Secure Asset Transfer Protocol}
+  \item[SDK] \textit{Software Development Kit} (Kit de Desenvolvimento de Software)
+  \item[TCC] Trabalho de Conclusão de Curso
+  \item[TPS] \textit{Transactions Per Second}
+  \item[UFSC] Universidade Federal de Santa Catarina
+\end{siglas}
+
+\tableofcontents*
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Elementos textuais                                           %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\textual%
+\input{capitulos/01-introducao}
+\input{capitulos/02-fundamentacao}
+\input{capitulos/03-trabalhos-relacionados}
+\input{capitulos/04-proposta}
+\input{capitulos/05-implementacao}
+\input{capitulos/06-resultados}
+\input{capitulos/07-conclusao}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Elementos pós-textuais                                       %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\postextual%
+\bibliography{referencias}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Apêndices                                                    %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{apendicesenv}
+\partapendices
+\input{capitulos/apendice-a-artigo}
+\input{capitulos/apendice-b-codigo}
+\end{apendicesenv}
+
+\end{document}

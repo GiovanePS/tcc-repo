@@ -1,0 +1,264 @@
+\chapter{Resultados e Discussão}
+\label{cap:resultados}
+
+Este capítulo apresenta a avaliação do protótipo descrito no \autoref{cap:implementacao}, conforme a metodologia da \autoref{sec:metodologia}, e discute as limitações observadas; as possíveis evoluções do protótipo são reunidas no \autoref{cap:conclusao}.
+
+\section{Protocolo Experimental}
+
+Todos os experimentos foram executados em uma única máquina (12 núcleos, 20 GB de RAM, Debian 13), com as duas redes e o nó de integração em contêineres Docker e processos locais. Como todas as medições usam o mesmo relógio, não há erro de sincronização entre as marcas de tempo das duas redes. Antes de cada série, o ambiente foi recriado do zero (\cod{scripts/reset-all.sh}).
+
+As métricas avaliadas foram as seguintes, as duas primeiras conforme as definições do \textit{Hyperledger Blockchain Performance Metrics White Paper} \cite{hyperledger2018}:
+
+\begin{itemize}
+  \item \textbf{latência de transação}: tempo entre a submissão e a confirmação no destino;
+  \item \textbf{vazão de transações}: transações confirmadas por segundo no intervalo observado;
+  \item \textbf{custo}: consumo de gás de cada operação no Ethereum.
+\end{itemize}
+
+A avaliação foi dividida em duas partes, pelo motivo exposto a seguir. O Hyperledger Caliper \cite{caliper2026} submete transações a um único sistema e mede sua confirmação nesse mesmo sistema. Uma travessia entre redes, porém, é assíncrona: ela começa por uma transação no Fabric e termina com outra transação no Ethereum, emitida por um terceiro (a ponte). Por isso:
+
+\begin{enumerate}
+  \item \textbf{Linhas de base} foram medidas com o Caliper, com a ponte desligada: \cod{CreateAsset} e \cod{LockAsset} no Fabric (Caliper 0.7.1) e \cod{mint} direto no contrato Ethereum (Caliper 0.6.0, pois a versão 0.7 removeu o conector Ethereum). Cada rodada tem 200 transações em taxa fixa.
+  \item \textbf{Travessias ponta a ponta} foram medidas por um gerador de carga próprio, o \textit{script} \cod{bench/src/load.ts}, que submete travessias em taxa fixa, no mesmo modelo do Caliper, e mede, do ponto de vista do usuário, o intervalo entre a submissão na origem e a observação do efeito no destino (evento \cod{Minted} no Ethereum ou \cod{AssetUnlocked} no Fabric). As marcas de tempo registradas pela ponte permitem decompor essa latência por etapa.
+\end{enumerate}
+
+Foram avaliadas quatro taxas de envio (1, 5, 10 e 20 TPS), com 100 travessias de ida e 100 de volta por taxa, e dois tempos de bloco no Ethereum: 2~s e 12~s, este último equivalente ao \textit{slot} da rede principal. Cada uma dessas 16 combinações foi executada com as duas formas de observação de blocos do conector Ethereum, consultas periódicas (\textit{polling}) via HTTP e subscrição a eventos de novos blocos via \textit{websocket}, comparadas na \autoref{sec:limitacoes-cacti}. Ao todo foram medidas 3.200 travessias (2 formas de observação $\times$ 2 tempos de bloco $\times$ 4 taxas $\times$ 2 sentidos $\times$ 100 travessias), todas concluídas, sem falhas e sem cunhagem duplicada. Salvo indicação em contrário, as tabelas e figuras apresentam a configuração com \textit{websocket}.
+
+\section{Linhas de Base}
+
+A \autoref{tab:linhas-base} apresenta a latência média das operações isoladas em cada rede.
+
+\begin{table}[htb]
+  \centering
+  \caption{Latência média das operações isoladas (Caliper, em segundos)}
+  \label{tab:linhas-base}
+  \begin{tabularx}{\textwidth}{RRRR}
+    \toprule
+    \textbf{Taxa (TPS)} & \textbf{\cod{LockAsset} no Fabric} & \textbf{\cod{mint} (bloco de 2 s)} & \textbf{\cod{mint} (bloco de 12 s)} \\
+    \midrule
+    1   & 1,23 & 1,03 & 6,28 \\
+    5   & 0,84 & 1,02 & 6,30 \\
+    10  & 0,43 & 1,03 & 6,65 \\
+    20  & 0,24 & 1,04 & 6,94 \\
+    50  & 0,12 & --   & --   \\
+    100 & 0,07 & --   & --   \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+No Fabric, a latência diminui com o aumento da taxa, com vazão igual à taxa de envio até 100 TPS e nenhuma falha. O comportamento decorre da configuração de corte de blocos do serviço de ordenação da \textit{test-network} (\autoref{sec:fabric-fluxo}): um bloco é fechado ao atingir 10 transações ou após 2~s (\cod{MaxMessageCount} e \cod{BatchTimeout}). Em taxas baixas, as transações esperam o limite de tempo; em taxas altas, o bloco enche antes. No Ethereum, a latência média corresponde a cerca de meio intervalo de bloco ($\approx$~1~s para blocos de 2~s e $\approx$~6--7~s para blocos de 12~s), como esperado para submissões uniformemente distribuídas no tempo.
+
+\section{Travessias Ponta a Ponta}
+\label{sec:ponta-a-ponta}
+
+A \autoref{fig:latencia} apresenta a latência média das travessias; a \autoref{fig:vazao}, a vazão efetiva; e a \autoref{tab:ponta-a-ponta}, os valores completos.
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Latência média das travessias ponta a ponta por taxa de envio (faixa: p50--p95)}
+  \label{fig:latencia}
+  \includegraphics[width=\textwidth]{figuras/latencia_ponta_a_ponta.pdf}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Vazão efetiva das travessias ponta a ponta por taxa de envio (lotes de 100 travessias)}
+  \label{fig:vazao}
+  \includegraphics[width=\textwidth]{figuras/vazao_ponta_a_ponta.pdf}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Travessias ponta a ponta (ponte com observação por \textit{websocket})}
+  \label{tab:ponta-a-ponta}
+  \small
+  \begin{tabularx}{\textwidth}{RR|RRR|RRR}
+    \toprule
+    & & \multicolumn{3}{c|}{\textbf{Ida}} & \multicolumn{3}{c}{\textbf{Volta}} \\
+    \textbf{Bloco} & \textbf{Taxa (TPS)} & \textbf{Média (s)} & \textbf{p95 (s)} & \textbf{Vazão (TPS)} & \textbf{Média (s)} & \textbf{p95 (s)} & \textbf{Vazão (TPS)} \\
+    \midrule
+    2 s  & 1  & 2,69  & 4,11  & 0,98  & 4,68  & 6,46  & 0,96 \\
+    2 s  & 5  & 2,38  & 3,26  & 4,69  & 4,70  & 5,62  & 4,20 \\
+    2 s  & 10 & 2,14  & 3,48  & 8,54  & 11,74 & 14,61 & 4,52 \\
+    2 s  & 20 & 5,69  & 7,14  & 10,63 & 15,51 & 16,91 & 5,37 \\
+    \midrule
+    12 s & 1  & 7,21  & 12,80 & 0,93  & 20,75 & 25,77 & 0,82 \\
+    12 s & 5  & 7,75  & 12,44 & 4,02  & 26,31 & 31,34 & 2,38 \\
+    12 s & 10 & 7,06  & 13,12 & 4,63  & 33,44 & 37,67 & 2,58 \\
+    12 s & 20 & 10,24 & 12,46 & 7,86  & 36,03 & 38,03 & 2,58 \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+\textbf{Ida (Fabric $\rightarrow$ Ethereum).} Até 10 TPS, a latência da ida fica próxima da soma das linhas de base. Com blocos de 2~s, ela se manteve entre 2,1 e 2,7~s. Com blocos de 12~s, ficou entre 7,1 e 7,8~s, valores dominados pelo tempo de bloco do Ethereum. A 20 TPS a latência cresce (5,7~s e 10,2~s) e a vazão deixa de acompanhar a taxa de envio, o que indica saturação.
+
+\textbf{Volta (Ethereum $\rightarrow$ Fabric).} A volta é sistematicamente mais lenta que a ida, por três motivos:
+
+\begin{itemize}
+  \item ela envolve duas transações no Ethereum (\cod{requestReturn} pelo usuário e \cod{burn} pela ponte), e não uma;
+  \item a ponte detecta o pedido exatamente quando o bloco que o contém é produzido, de modo que o \cod{burn} enviado em seguida espera, em média, quase um intervalo de bloco inteiro, e não meio;
+  \item o desbloqueio no Fabric passa pelo conector do Cacti, cujo custo cresce com a carga (\autoref{sec:limitacoes-cacti}).
+\end{itemize}
+
+Com blocos de 12~s, a volta levou de 21 a 36~s.
+
+\textbf{Vazão.} Os valores de vazão da \autoref{tab:ponta-a-ponta} e da \autoref{fig:vazao} são a vazão efetiva de lotes de 100 travessias: 100 dividido pelo intervalo entre a primeira submissão e a última conclusão. Em lotes curtos com latência alta, esse intervalo é dominado pela latência, o que limita o valor medido (por exemplo, volta com blocos de 12~s: 100 travessias em $\approx$~5~s de submissão mais $\approx$~36~s de latência resultam em $\approx$~2,6 TPS). Para estimar a capacidade em regime permanente seriam necessários lotes maiores; essa limitação é assumida na \autoref{sec:discussao}.
+
+\section{Decomposição da Latência e Sobrecarga da Ponte}
+
+As marcas de tempo da ponte decompõem cada travessia em três etapas que somam a latência ponta a ponta, apresentadas na \autoref{tab:decomposicao} e nas Figuras \ref{fig:decomp-ida} e \ref{fig:decomp-volta}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Decomposição média da latência da ida (em segundos)}
+  \label{tab:decomposicao}
+  \begin{tabularx}{\textwidth}{RRRRR}
+    \toprule
+    \textbf{Bloco} & \textbf{Taxa (TPS)} & \textbf{Fabric (\textit{lock} até detecção)} & \textbf{Ponte (verificação e envio)} & \textbf{Ethereum (inclusão do \cod{mint})} \\
+    \midrule
+    2 s  & 1  & 1,21 & 0,18 & 1,30 \\
+    2 s  & 5  & 0,96 & 0,63 & 0,79 \\
+    2 s  & 10 & 0,50 & 0,66 & 0,98 \\
+    2 s  & 20 & 0,77 & 3,19 & 1,73 \\
+    \midrule
+    12 s & 1  & 1,19 & 0,18 & 5,84 \\
+    12 s & 5  & 0,95 & 0,61 & 6,19 \\
+    12 s & 10 & 0,50 & 0,63 & 5,93 \\
+    12 s & 20 & 0,79 & 3,12 & 6,33 \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Decomposição da latência média da ida por etapa}
+  \label{fig:decomp-ida}
+  \includegraphics[width=\textwidth]{figuras/decomposicao_ida.pdf}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{figure}
+
+A etapa atribuível à ponte (verificação do estado no Fabric, conferência do bloqueio no Ethereum e envio do \cod{mint}) custou entre 0,18 e 0,66~s até 10 TPS, o que representa de 7\% a 31\% da latência total com blocos de 2~s e menos de 10\% com blocos de 12~s. A 20 TPS essa etapa sobe para $\approx$~3,1~s e passa a ser o gargalo da ida. A medição mostrou que praticamente todo esse tempo está na verificação \textit{on-chain}; o envio em si é imediato, graças à alocação explícita de \textit{nonces}.
+
+A sobrecarga também pode ser estimada subtraindo da latência ponta a ponta a soma das linhas de base (\cod{LockAsset} + \cod{mint}). Essa estimativa concorda com a medida direta com blocos de 2~s (0,43--0,68~s até 10 TPS). Com blocos de 12~s, porém, ela oscila em torno de zero (de $-$0,30 a 0,61~s), porque a fase em que cada transação cai dentro do intervalo de bloco introduz uma variância de vários segundos. Por isso, a medida direta é a referência adotada.
+
+Na volta (\autoref{fig:decomp-volta}), com blocos de 2~s e até 5 TPS, a travessia se divide de forma equilibrada: $\approx$~1,1~s para confirmação e detecção do pedido, $\approx$~2,2~s para o \cod{burn} e $\approx$~1,4~s para o desbloqueio. A partir de 10 TPS, o desbloqueio no Fabric passa a dominar (7,5~s e 11,0~s).
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Decomposição da latência média da volta por etapa}
+  \label{fig:decomp-volta}
+  \includegraphics[width=\textwidth]{figuras/decomposicao_volta.pdf}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{figure}
+
+\section{Limitações Observadas no Hyperledger Cacti}
+\label{sec:limitacoes-cacti}
+
+A avaliação revelou dois comportamentos do Hyperledger Cacti 2.0.0 com impacto direto no desempenho, ambos relevantes para quem pretende adotá-lo.
+
+\textbf{Conector Fabric: um \textit{gateway} por chamada.} Cada chamada \cod{transact} do conector Fabric cria e descarta uma conexão (\textit{Gateway} do SDK \cod{fabric-network}), limitação reconhecida no próprio código do conector. Um \textit{microbenchmark} (\cod{bench/micro-read.sh}) comparou uma leitura (\cod{ReadAsset}) pelo conector com a mesma leitura pelo cliente oficial Fabric Gateway, conforme a \autoref{tab:leitura}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Custo de leitura no Fabric (50 leituras)}
+  \label{tab:leitura}
+  \begin{tabularx}{\textwidth}{LRR}
+    \toprule
+    \textbf{Cliente} & \textbf{Sequencial (ms por leitura)} & \textbf{50 concorrentes (ms no total)} \\
+    \midrule
+    Fabric Gateway           & 3,3  & 39 \\
+    Conector Fabric do Cacti & 68,9 & 2.885 \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+A leitura pelo conector é $\approx$~20 vezes mais cara e, sob concorrência, praticamente não se paraleliza. Isso explica o crescimento da etapa de verificação da ponte a 20 TPS e do desbloqueio na volta a partir de 10 TPS.
+
+\textbf{Conector Ethereum: observação por \textit{polling}.} Quando o conector recebe a URL HTTP do nó, o fluxo de observação de blocos (\cod{WatchBlocksV1}) faz consultas periódicas a cada 5~s, em vez de subscrever a eventos de novos blocos. Como a ponte usa esse fluxo para detectar pedidos de devolução, a configuração afeta diretamente a volta. A \autoref{tab:polling} e a \autoref{fig:polling} comparam as duas configurações.
+
+\begin{table}[htb]
+  \centering
+  \caption{Latência média da volta por forma de observação de blocos (em segundos)}
+  \label{tab:polling}
+  \begin{tabularx}{\textwidth}{RRRRR}
+    \toprule
+    \textbf{Bloco} & \textbf{Taxa (TPS)} & \textbf{\textit{Polling} HTTP (5 s)} & \textbf{Subscrição (\textit{websocket})} & \textbf{Redução} \\
+    \midrule
+    2 s  & 1  & 7,72  & 4,68  & 39\% \\
+    2 s  & 5  & 8,98  & 4,70  & 48\% \\
+    2 s  & 10 & 13,86 & 11,74 & 15\% \\
+    2 s  & 20 & 15,90 & 15,51 & 2\% \\
+    \midrule
+    12 s & 1  & 21,37 & 20,75 & 3\% \\
+    12 s & 5  & 26,62 & 26,31 & 1\% \\
+    12 s & 10 & 33,72 & 33,44 & 1\% \\
+    12 s & 20 & 36,63 & 36,03 & 2\% \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Latência média da volta por forma de observação de blocos no conector Ethereum}
+  \label{fig:polling}
+  \includegraphics[width=\textwidth]{figuras/transporte_volta.pdf}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{figure}
+
+Com blocos de 2~s e carga baixa, a etapa de detecção caiu de $\approx$~3,3~s para $\approx$~1,1~s. O ganho diminui quando outro fator domina: o tempo de bloco, com blocos de 12~s, ou o desbloqueio no Fabric, em taxas altas. A ida não é afetada, pois é observada pelo conector Fabric.
+
+\section{Custo em Gás}
+
+A \autoref{tab:gas} apresenta o consumo de gás de cada operação no Ethereum.
+
+\begin{table}[htb]
+  \centering
+  \caption{Gás por operação no Ethereum}
+  \label{tab:gas}
+  \begin{tabular}{llr}
+    \toprule
+    \textbf{Operação} & \textbf{Quem paga} & \textbf{Gás médio} \\
+    \midrule
+    \cod{mint} (identificador de 35 caracteres)     & ponte   & $\approx$~193.400 \\
+    \cod{mint} (identificador de até 31 caracteres) & ponte   & $\approx$~148.000--165.000 \\
+    \cod{requestReturn}                             & usuário & $\approx$~55.000--62.000 \\
+    \cod{burn}                                      & ponte   & $\approx$~54.900 \\
+    \bottomrule
+  \end{tabular}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+Uma travessia completa de ida e volta consome, portanto, $\approx$~300 mil unidades de gás, das quais $\approx$~250 mil são pagas pela ponte. Como o \textit{ether} da rede local não tem valor de mercado, o custo monetário é expresso pelo produto do gás por um preço de referência: a 1 gwei, a ida custa $\approx$~0,00019 ETH e a travessia completa $\approx$~0,0003 ETH. O \cod{mint} é dominado pela escrita em armazenamento da origem do \textit{token}. Identificadores com mais de 31 bytes ocupam várias posições de armazenamento, o que explica a diferença entre as duas primeiras linhas. Armazenar apenas o \textit{hash} do identificador seria uma otimização direta. O gás do \cod{requestReturn} varia com o saldo da custódia: a primeira escrita de um saldo nulo custa mais. Essa variação levou, durante os testes, a falhas por gás insuficiente quando o limite era estimado automaticamente, o que foi corrigido com um limite fixo no cliente.
+
+Em uma implantação real, a conta da ponte precisaria manter saldo em \textit{ether} para pagar o \cod{mint} e o \cod{burn}. Como, na ponte de representação adotada (\autoref{sec:caso-de-uso}), é a organização emissora que tem interesse em publicar a representação do ativo, a solução mais direta é o consórcio arcar com esse custo como despesa operacional da ponte, assim como já arca com a infraestrutura da rede Fabric. Se for preciso repassá-lo ao usuário, o \textit{chaincode} poderia cobrar uma taxa no bloqueio, destinada a repor o saldo da ponte.
+
+\section{Discussão}
+\label{sec:discussao}
+
+\textbf{Viabilidade.} Os resultados respondem afirmativamente à questão central da \autoref{sec:problema}: com o Hyperledger Cacti foi possível estabelecer uma comunicação bidirecional e automatizada entre Fabric e Ethereum, com consistência de estado preservada inclusive sob falhas do nó de integração. Nas taxas moderadas avaliadas, a sobrecarga da ponte foi pequena em relação ao tempo de bloco do Ethereum, que é o fator dominante da experiência do usuário.
+
+\textbf{Modelo de confiança.} O protótipo adota um \textit{relay} único e confiável, que corresponde ao grupo dos terceiros confiáveis da \autoref{sec:pontes} e à categoria de conectores híbridos que \citeonline{belchior2021} classificam como dependente da confiança depositada no operador do relé: a rede de destino aceita o que o relé afirma sobre a rede de origem, e a segurança da travessia se reduz à honestidade e à integridade desse operador. Diferentemente dos relés do Weaver descritos na \autoref{sec:cacti-arquitetura}, em que a rede de destino confere uma prova assinada pela rede de origem, nenhuma das duas redes do protótipo recebe prova da outra. No Ethereum, o contrato verifica apenas que o \cod{mint} e o \cod{burn} foram enviados pela conta com o papel \cod{BRIDGE\_ROLE}; ele não tem como saber se o bloqueio correspondente ocorreu no Fabric. No Fabric, o \textit{chaincode} verifica que o \cod{UnlockAsset} foi submetido por uma identidade com o atributo \cod{tcc.role=bridge} e que o \cod{lockRef} coincide com o bloqueio vigente, mas não tem como saber se o \textit{token} foi de fato queimado no Ethereum. A própria ponte, por sua vez, confere o estado das redes por meio de consultas autenticadas aos nós a que está conectada (um \textit{peer} do Fabric e o nó Geth), e confia nas respostas desses nós.
+
+As verificações \textit{on-chain} e o controle de acesso nos dois contratos protegem contra falhas e erros da ponte honesta: reprocessar um evento não cunha duas vezes o mesmo bloqueio, e um pedido de devolução antigo não desbloqueia uma travessia posterior. Contra uma ponte comprometida, porém, a proteção é limitada. De posse das chaves da ponte, um atacante poderia cunhar \textit{tokens} sem bloqueio correspondente no Fabric, ou desbloquear um ativo sem que o \textit{token} tivesse sido queimado, já que o \cod{lockRef} vigente é legível por qualquer participante do canal; nos dois casos, o mesmo ativo passaria a circular nas duas redes. O que o atacante não consegue é transferir o ativo do Fabric para outra identidade, pois o desbloqueio sempre o devolve ao dono original. A revogação do \cod{BRIDGE\_ROLE} pelo administrador e do certificado da ponte pela Fabric CA limita a janela de exposição, mas não a elimina.
+
+Reduzir essa confiança exigiria que cada rede verificasse uma prova criptográfica da outra. No sentido Fabric $\rightarrow$ Ethereum, o contrato poderia verificar, como faz o Weaver entre redes Fabric, as assinaturas de endosso dos \textit{peers} sobre a transação de bloqueio, comparando-as com os certificados das organizações e com a política de endosso registrados no contrato; como o Fabric usa assinaturas ECDSA sobre a curva P-256, essa verificação se tornou mais barata no Ethereum com o pré-compilado da EIP-7951, ativado no \textit{fork} Osaka. No sentido Ethereum $\rightarrow$ Fabric, o \textit{chaincode} precisaria verificar uma prova de inclusão do recibo da transação de \cod{burn}. O Ethereum organiza os recibos de cada bloco em uma árvore Merkle-Patricia, variante da árvore de Merkle (\autoref{sec:fundamentos}) que indexa os dados por chave, e grava a raiz dessa árvore no cabeçalho do bloco. A prova consiste no próprio recibo e nos \textit{hashes} do caminho entre ele e a raiz: o \textit{chaincode} recalcularia a raiz a partir deles e a compararia com a do cabeçalho. Isso, porém, prova apenas que o recibo pertence ao bloco; seria preciso verificar também que o bloco foi aceito pelo consenso do Ethereum, o que corresponde a manter dentro do Fabric um cliente leve da rede pública (\autoref{sec:pontes}). No Ethereum, a verificação feita por um cliente leve se apoia em um comitê de sincronização (\textit{sync committee}), um grupo de 512 validadores sorteado a cada cerca de 1,1 dia que assina os novos cabeçalhos; o cliente leve aceita um cabeçalho assinado por pelo menos dois terços do comitê e confere a legitimidade de cada novo comitê a partir do anterior \cite{ethereumlight2026}. O \textit{chaincode} precisaria, portanto, guardar a composição atual do comitê, atualizá-la a cada troca e verificar essas assinaturas, transferindo a confiança de um único operador para a maioria de um grupo sorteado de validadores. Essas duas verificações levariam o protótipo ao grupo da validação nativa do estado (\autoref{sec:pontes}). Um passo intermediário seria a confiança distribuída: múltiplos validadores com assinaturas M-de-N, ou o protocolo SATP adotado por \citeonline{augusto2023}, repartiriam a confiança entre vários operadores, sem eliminá-la.
+
+\textbf{Alternativas de projeto para a devolução.} A decisão de devolver o ativo sempre ao dono original responde a um ataque de desvio de destinatário (\textit{recipient diversion}) na volta, do tipo analisado por \citeonline{gomez2024}. Considere um projeto alternativo, em que quem solicita a devolução no Ethereum informa também a identidade do Fabric que deve receber o ativo. Alice, da Org1, bloqueia o ativo A e recebe o \textit{token} T em seu endereço Ethereum. Um atacante obtém o controle de T, por exemplo ao comprometer a carteira de Alice ou ao induzi-la a autorizá-lo a transferir seus \textit{tokens} (\cod{setApprovalForAll}), golpe recorrente com NFTs, e invoca \cod{requestReturn} indicando a própria identidade X.509 como destinatária. A ponte queimaria T e desbloquearia A em nome do atacante: um ativo corporativo deixaria a organização emissora por causa de um evento ocorrido na rede pública, fora da governança do consórcio. Além disso, o Fabric não teria como verificar que o endereço Ethereum que fez o pedido corresponde à identidade X.509 indicada, pois os dois sistemas de identidade são independentes. O mesmo desvio ocorreria se o campo de destino fosse adulterado no caminho, por uma interface comprometida ou pela própria ponte. Com a regra adotada, o pior desfecho de um \textit{token} roubado é a sua queima com a devolução de A a Alice: o dano fica restrito à representação no Ethereum, e o registro autoritativo no Fabric não é afetado.
+
+Essa proteção tem um custo. O \textit{token} é um ERC-721 padrão e pode ser transferido livremente, mas o direito de resgate não acompanha a transferência. Um terceiro que adquira T no Ethereum pode solicitar a devolução, porém o ativo volta a Alice, e o terceiro perde o \textit{token} sem contrapartida no Fabric. É nesse sentido que o protótipo constitui uma ponte de representação, e não de transferência de posse (\autoref{sec:caso-de-uso}): o ativo não muda de titular ao atravessar as redes, e o \textit{token} funciona como um espelho auditável do ativo bloqueado, e não como o próprio ativo negociável na rede pública. O protótipo atende, assim, a cenários em que basta comprovar publicamente a existência e a posse de um ativo que deve permanecer sob a governança do consórcio, mas não a cenários em que o \textit{token} deva circular como o próprio ativo, como a revenda em \textit{marketplaces}. Uma ponte de transferência de posse exigiria que um novo detentor pudesse resgatar o ativo sem reabrir o desvio de destinatário. Um registro de identidades que vincule endereço Ethereum e identidade X.509, com prova de posse das duas chaves, permitiria isso, ao custo de maior complexidade no \textit{chaincode} e de um processo de cadastro na rede permissionada.
+
+\noindent\textbf{Limitações do estudo:}
+
+\begin{itemize}
+  \item As redes são locais e de desenvolvimento: um \textit{peer} por organização e um nó Ethereum.
+  \item Os lotes de 100 travessias não caracterizam a capacidade em regime permanente (\autoref{sec:ponta-a-ponta}).
+  \item O \textit{keychain} em memória e as chaves de teste servem apenas ao ambiente experimental.
+  \item A linha de base do Ethereum foi medida com o Caliper 0.6.0, último a oferecer conector Ethereum, enquanto a do Fabric usou o 0.7.1. As duas medições vêm, portanto, de versões diferentes da ferramenta, e a do Ethereum depende de uma versão sem manutenção, o que pode dificultar sua reprodução futura; a restrição afeta apenas essa medição, e não o protótipo, que não depende do Caliper.
+\end{itemize}

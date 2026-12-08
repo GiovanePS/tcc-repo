@@ -1,0 +1,98 @@
+[
+  {
+    "rótulo": "period2s-ws",
+    "direção": "ida",
+    "taxa (TPS)": 1,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 0.98,
+    "lat. média (s)": 2.69,
+    "p50 (s)": 2.95,
+    "p95 (s)": 4.13,
+    "máx (s)": 4.16
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "volta",
+    "taxa (TPS)": 1,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 0.96,
+    "lat. média (s)": 4.68,
+    "p50 (s)": 4.63,
+    "p95 (s)": 6.49,
+    "máx (s)": 6.67
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "ida",
+    "taxa (TPS)": 5,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 4.69,
+    "lat. média (s)": 2.38,
+    "p50 (s)": 2.43,
+    "p95 (s)": 3.28,
+    "máx (s)": 3.33
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "volta",
+    "taxa (TPS)": 5,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 4.2,
+    "lat. média (s)": 4.7,
+    "p50 (s)": 4.7,
+    "p95 (s)": 5.63,
+    "máx (s)": 5.82
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "ida",
+    "taxa (TPS)": 10,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 8.54,
+    "lat. média (s)": 2.14,
+    "p50 (s)": 2.17,
+    "p95 (s)": 3.5,
+    "máx (s)": 3.7
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "volta",
+    "taxa (TPS)": 10,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 4.52,
+    "lat. média (s)": 11.74,
+    "p50 (s)": 11.7,
+    "p95 (s)": 14.64,
+    "máx (s)": 14.84
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "ida",
+    "taxa (TPS)": 20,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 10.63,
+    "lat. média (s)": 5.69,
+    "p50 (s)": 5.71,
+    "p95 (s)": 7.18,
+    "máx (s)": 7.39
+  },
+  {
+    "rótulo": "period2s-ws",
+    "direção": "volta",
+    "taxa (TPS)": 20,
+    "enviadas": 100,
+    "concluídas": 100,
+    "vazão (TPS)": 5.37,
+    "lat. média (s)": 15.51,
+    "p50 (s)": 15.58,
+    "p95 (s)": 16.94,
+    "máx (s)": 17.08
+  }
+]

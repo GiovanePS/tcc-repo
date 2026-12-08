@@ -1,0 +1,2 @@
+{"via":"Fabric Gateway","N":50,"ms_por_leitura_sequencial":3.3,"ms_total_concorrente":39}
+{"via":"conector Fabric do Cacti","N":50,"ms_por_leitura_sequencial":68.9,"ms_total_concorrente":2885}

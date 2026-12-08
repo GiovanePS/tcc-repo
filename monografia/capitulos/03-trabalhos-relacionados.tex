@@ -1,0 +1,55 @@
+\chapter{Trabalhos Relacionados}
+\label{cap:relacionados}
+
+Neste capítulo, são apresentados os trabalhos correlatos que fundamentam e dialogam com a presente pesquisa. A revisão da literatura foi dividida em duas abordagens principais: inicialmente, explora-se o estado da arte das taxonomias e dos modelos arquiteturais de interoperabilidade em blockchain; em seguida, analisam-se implementações práticas e estudos de caso que utilizaram o \textit{framework} Hyperledger Cacti (ou seus predecessores, Cactus e Weaver) para conectar redes heterogêneas, destacando as semelhanças e as lacunas que diferenciam e justificam a proposta deste Trabalho de Conclusão de Curso.
+
+Para a seleção dos trabalhos apresentados neste capítulo, foi conduzida uma revisão não sistemática da literatura, abrangendo bases de dados reconhecidas na área de Ciência da Computação, como IEEE Xplore, ACM Digital Library, Scopus e Google Scholar. As buscas utilizaram combinações de termos-chave em português e inglês, incluindo \textit{blockchain interoperability}, \textit{cross-chain}, \textit{trusted relays}, \textit{Hyperledger Cacti} e \textit{permissioned-public blockchain integration}. Foram priorizados artigos publicados em periódicos e conferências revisados por pares entre 2018 e 2025, além de relatórios técnicos e documentações oficiais de \textit{frameworks} amplamente adotados pela indústria, sendo excluídos materiais sem relação direta com a interoperabilidade entre redes públicas e permissionadas ou que não apresentassem contribuições metodológicas relevantes para o escopo deste trabalho.
+
+\section{O Estado da Arte e Modelos de Interoperabilidade}
+
+A literatura acadêmica recente tem se esforçado para categorizar o vasto ecossistema de soluções de interoperabilidade. \citeonline{belchior2021} conduziram uma pesquisa abrangente e propuseram uma taxonomia que divide as soluções de interoperabilidade em três categorias principais: Conectores Públicos (como \textit{sidechains} e esquemas de notariado, focados em criptomoedas), Blockchains de Blockchains (como Polkadot e Cosmos, que criam ecossistemas para blockchains customizadas) e Conectores Híbridos. Os autores classificam as soluções de relés confiáveis (\textit{trusted relays}), como o Hyperledger Cacti, na categoria de conectores híbridos, apontando-os como a abordagem de curto e médio prazo mais viável para conectar redes permissionadas a outros ecossistemas sem a necessidade de modificar os protocolos base das blockchains envolvidas. Nesse espectro de confiança, destaca-se o conceito de soluções minimamente confiáveis (\textit{trust-minimized}), que buscam reduzir ao máximo a dependência de intermediários externos para validar e garantir a integridade das transações entre redes distintas -- um objetivo especialmente relevante para conectores híbridos como o Hyperledger Cacti, que ainda dependem parcialmente da confiança depositada nos operadores dos \textit{relays} \cite{belchior2021}.
+
+Complementando essa visão, \citeonline{khan2021} publicaram um mapeamento focado especificamente no papel dos contratos inteligentes na interoperabilidade. Eles destacam que a capacidade de um contrato inteligente em uma rede invocar a execução de outro contrato em uma rede remota é o verdadeiro divisor de águas para arquiteturas híbridas. Contudo, os autores apontam que grande parte das soluções atuais foca apenas na transferência de \textit{tokens}, negligenciando a troca de dados arbitrários e a execução coordenada de regras de negócio entre redes distintas.
+
+Em um estudo recente aplicado à área da saúde, \citeonline{silva2025} investigaram os desafios e tendências das arquiteturas multi-blockchain. Eles destacaram que o cenário migrou de grandes redes públicas isoladas para ecossistemas customizáveis, evidenciando lacunas significativas na comunicação entre blockchains heterogêneas. Segundo os autores, enquanto plataformas como Polkadot e Cosmos exigem que as redes se adaptem aos seus ecossistemas padronizados, o Hyperledger Cacti surge como uma solução mais flexível, operando via conectores específicos e servidores de relé (\textit{relays}) sem exigir uma criptomoeda nativa ou a modificação do consenso subjacente.
+
+\section{Aplicações Práticas com Hyperledger Cacti}
+
+À medida que o Hyperledger Cacti se consolidou, diversos estudos passaram a utilizá-lo para validar a interoperabilidade em cenários corporativos reais.
+
+No setor financeiro, \citeonline{augusto2023} desenvolveram uma ponte (\textit{bridge}) para Moedas Digitais de Bancos Centrais (CBDC) conectando o Hyperledger Fabric ao Hyperledger Besu (compatível com a \textit{Ethereum Virtual Machine} -- EVM). Os autores utilizaram o Hyperledger Cacti e o protocolo \textit{Secure Asset Transfer Protocol} (SATP) para demonstrar a viabilidade da transferência de ativos fungíveis altamente regulados. Focando especificamente nessa mesma ponte de CBDC, \citeonline{gomez2024} investigou as vulnerabilidades de segurança inerentes às transações \textit{cross-chain}, implementando e testando estratégias de mitigação no fluxo do Cacti contra ataques de desvio de destinatário e roteamento de endereços.
+
+Outro caso de uso governamental foi explorado por \citeonline{santos2021}, que propôs a digitalização de Letras de Câmbio (Livranças) em Portugal utilizando a tecnologia blockchain. Para garantir que a rede baseada em Hyperledger Fabric pudesse interagir com sistemas heterogêneos de outros países, o autor utilizou a arquitetura de relés do Hyperledger Cactus (pré-fusão). O estudo validou o conceito implementando transferências entre Fabric e Ethereum, concluindo que o \textit{framework} oferece alta flexibilidade e compatibilidade para integrações de redes díspares, apesar de adicionar certa complexidade de configuração.
+
+Por fim, no contexto acadêmico e de saúde brasileiro, \citeonline{costa2025} utilizou o componente Weaver (agora integrado ao Cacti) para realizar a interoperabilidade entre duas redes distintas baseadas em Hyperledger Fabric. O caso de uso consistiu em uma rede focada em registros educacionais (Projeto Jornada do Estudante) e outra rede focada na saúde (validação de receitas médicas). O estudo demonstrou com sucesso como dados (validação do CRM de um médico) poderiam fluir de forma segura entre dois domínios corporativos distintos sem o uso de criptomoedas, embora tenha focado apenas em comunicação homogênea (Fabric-para-Fabric).
+
+A \autoref{tab:relacionados} sintetiza os trabalhos discutidos neste capítulo, comparando o foco de cada estudo, as redes integradas e a ferramenta utilizada, e indica o diferencial da proposta atual em relação a cada um.
+
+\begin{table}[htb]
+  \centering
+  \caption{Comparação entre os Trabalhos Relacionados e a Proposta}
+  \label{tab:relacionados}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Trabalho} & \textbf{Foco do Estudo} & \textbf{Redes Integradas} & \textbf{Abordagem/ Ferramenta} & \textbf{Diferencial da Proposta Atual} \\
+    \midrule
+    \citeonline{belchior2021} & Taxonomia e Estado da Arte & Múltiplas & Levantamento Teórico & A proposta transcende a teoria com a implementação de um protótipo prático. \\
+    \addlinespace
+    \citeonline{khan2021} & Papel dos \textit{Smart Contracts} & Múltiplas & Levantamento Teórico & Foca na execução prática de dados/ativos, não apenas em teoria de contratos. \\
+    \addlinespace
+    \citeonline{augusto2023} / \citeonline{gomez2024} & Transferência de CBDC e Segurança & Fabric e Besu (EVM) & Hyperledger Cacti (SATP) & Foca na arquitetura corporativa generalista, envolvendo Hyperledger Fabric e Ethereum, sem restringir-se às complexidades regulatórias bancárias. \\
+    \addlinespace
+    \citeonline{santos2021} & Digitalização de Letras de Câmbio & Fabric e Ethereum & Hyperledger Cactus & A presente pesquisa utiliza o \textit{framework} Hyperledger Cacti, consolidado após a fusão entre Cactus e Weaver. \\
+    \addlinespace
+    \citeonline{costa2025} & Dados de Educação e Saúde & Fabric e Fabric & Hyperledger Weaver & A proposta atual avança para um cenário de comunicação heterogênea, envolvendo blockchain pública e permissionada, ao integrar Hyperledger Fabric e Ethereum. \\
+    \addlinespace
+    Proposta Atual & Protótipo de Interoperabilidade Web3 x Corporativo & Hyperledger Fabric e Ethereum & Hyperledger Cacti & Demonstra a viabilidade técnica geral de integração entre os dois principais representantes dos mundos público e permissionado de forma bidirecional. \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: elaborada pelo autor (2026).}
+\end{table}
+
+Como observado na literatura, grande parte dos estudos práticos recentes exploram integrações homogêneas \cite{costa2025} ou nichos altamente específicos e complexos, como transferências financeiras rigorosas \cite{augusto2023,santos2021}.
+
+Este trabalho diferencia-se por buscar uma compreensão arquitetural generalista e atualizada (utilizando a versão unificada do Hyperledger Cacti) do processo de conexão \textit{cross-blockchain} heterogênea. Ao integrar o Hyperledger Fabric, um ambiente corporativo permissionado, diretamente com o Ethereum, um ambiente público e não-permissionado da Web3, este projeto pavimenta um caminho fundamental e acessível para desenvolvedores e estudantes de Sistemas de Informação, demonstrando que é tecnicamente viável que organizações privadas interajam com o ecossistema descentralizado sem comprometer sua soberania e controle de dados.

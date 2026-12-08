@@ -1,0 +1,9 @@
+{
+  "name": "tcc-caliper",
+  "private": true,
+  "dependencies": {
+    "@grpc/grpc-js": "^1.13.1",
+    "@hyperledger/caliper-cli": "0.7.1",
+    "@hyperledger/fabric-gateway": "^1.7.1"
+  }
+}
